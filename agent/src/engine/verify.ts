@@ -10,7 +10,8 @@ import type { EvidenceItem, WebsiteVerification } from "../../../src/types/index
 import type { BusinessNotes } from "./memory";
 import type { VerifyResult } from "../tools/schemas";
 
-export type UrlOrigin = "listing" | "web_search" | "social_bio" | "domain_guess";
+/** ai_lookup = a URL the AI investigator chose to check. */
+export type UrlOrigin = "listing" | "web_search" | "social_bio" | "domain_guess" | "ai_lookup";
 
 export interface UrlCheck {
   origin: UrlOrigin;
@@ -90,16 +91,18 @@ export function decideWebsite(notes: BusinessNotes, checks: UrlCheck[], now: str
   let guessesRuledOut = 0;
   let guessesTried = 0;
   for (const c of checks) {
-    const label = c.origin === "domain_guess" ? "Domain check" : "Website check";
+    const label = c.origin === "domain_guess" ? "Domain check" : c.origin === "ai_lookup" ? "Follow-up check" : "Website check";
+    // Guesses and AI follow-ups that fail rule a domain out; a failed listed/found site stays a doubt.
+    const ruledOutIfDead = c.origin === "domain_guess" || c.origin === "ai_lookup";
     if (c.origin === "domain_guess") guessesTried++;
     const r = c.result;
     if (!r) {
       ev(label, `Could not check ${host(c.url)} (tool failed)`, "inconclusive");
       unconfirmed.push(host(c.url));
     } else if (!r.reachable) {
-      ev(label, `${host(c.url)} does not load${r.httpStatus ? ` (HTTP ${r.httpStatus})` : ""}`, c.origin === "domain_guess" ? "no_website" : "inconclusive");
+      ev(label, `${host(c.url)} does not load${r.httpStatus ? ` (HTTP ${r.httpStatus})` : ""}`, ruledOutIfDead ? "no_website" : "inconclusive");
       if (c.origin === "domain_guess") guessesRuledOut++;
-      else unconfirmed.push(host(c.url));
+      else if (!ruledOutIfDead) unconfirmed.push(host(c.url));
     } else if (r.parked) {
       ev(label, `${host(c.url)} is a parked or placeholder page`, "no_website");
       if (c.origin === "domain_guess") guessesRuledOut++;
@@ -141,7 +144,7 @@ export function decideWebsite(notes: BusinessNotes, checks: UrlCheck[], now: str
   }
 
   // Count independent sources that say "no website". Domain guesses count as one source, and only if all were ruled out.
-  const agreeing = new Set(evidence.filter((e) => e.supports === "no_website" && e.source !== "Domain check").map((e) => e.source));
+  const agreeing = new Set(evidence.filter((e) => e.supports === "no_website" && e.source !== "Domain check" && e.source !== "Follow-up check").map((e) => e.source));
   if (guessesTried > 0 && guessesRuledOut === guessesTried) agreeing.add("Domain check");
 
   if (agreeing.size >= MIN_SOURCES_FOR_NO_WEBSITE) {

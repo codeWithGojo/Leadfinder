@@ -57,7 +57,11 @@ export const discoverOutput = z.object({
 
 /* ---------- 2. search_business_online ---------- */
 
-export const searchInput = z.object({ businessId: z.string() });
+export const searchInput = z.object({
+  businessId: z.string(),
+  /** Custom query (the AI investigator writes its own). Default: name + city + phone. */
+  query: z.string().min(2).max(200).optional(),
+});
 export const searchOutput = z.object({
   results: z.array(z.object({ title: z.string(), url: z.string().url(), snippet: z.string() })),
   /** Domains in the results that look like the business's own site. */

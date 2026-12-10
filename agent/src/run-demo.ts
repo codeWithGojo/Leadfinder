@@ -6,8 +6,11 @@
  *   npm run agent:demo -- --fail 0.3          (make tools fail more, to watch retries)
  *   npm run agent:demo -- --pause             (pause for 2s mid-run, then resume)
  *   npm run agent:demo -- --cancel            (cancel mid-run, keep partial results)
+ *   npm run agent:demo -- --ai                (add the AI layer, on the free fake model)
+ *   npm run agent:demo -- --openai            (real OpenAI; needs OPENAI_API_KEY in .env.local)
+ *   npm run agent:demo -- --ai --objective "restaurants with no website"
  */
-import { createAgentEngine, createFakeTools } from "./index";
+import { createAgentEngine, createFakeTools, FakeModel, OpenAIModel, type ReasoningModel } from "./index";
 import type { ResearchEvent, ResearchSettings } from "../../src/types/index";
 
 const args = process.argv.slice(2);
@@ -18,7 +21,7 @@ const arg = (name: string, fallback: string) => {
 const flag = (name: string) => args.includes(`--${name}`);
 
 const settings: ResearchSettings = {
-  objective: "Find businesses that need a website or a better one",
+  objective: arg("objective", "Find businesses that need a website or a better one"),
   location: arg("location", "Ibadan"),
   category: arg("category", "restaurants"),
   targetCount: Number(arg("count", "50")),
@@ -43,7 +46,18 @@ async function main() {
     }]),
   ) as unknown as typeof tools;
 
-  const engine = createAgentEngine({ tools: counted, backoffMs: 50 });
+  let model: ReasoningModel | undefined;
+  if (flag("openai")) {
+    try {
+      process.loadEnvFile?.(".env.local");
+    } catch {
+      /* no .env.local */
+    }
+    model = new OpenAIModel();
+  } else if (flag("ai")) model = new FakeModel();
+
+  const engine = createAgentEngine({ tools: counted, backoffMs: 50, model });
+  if (model) console.log(`AI layer on: ${model.name}`);
   console.log(`\nResearch: ${settings.targetCount} ${settings.category} in ${settings.location} (${settings.depth}${settings.runAudits ? ", with audits" : ""})\n`);
 
   const job = await engine.startResearch(settings);

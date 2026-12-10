@@ -16,13 +16,20 @@ export const builtinTools: Pick<ToolImplementations, "calculate_opportunity_scor
     return scoreBreakdown(business, memory.audits.get(businessId) ?? null);
   },
 
-  // Template-only for now. The AI version will rewrite {{finding}} from the
-  // evidence, but it must still return basedOn and pass the same schema.
-  async generate_sales_pitch({ businessId, service, tone }, { memory }) {
+  // Template fills the message; with a model configured, the AI writes the
+  // {{finding}} sentence from verified facts (see ai/agents.ts writeFinding).
+  async generate_sales_pitch({ businessId, service, tone }, { memory, writeFinding }) {
     const { business } = memory.get(businessId);
+    const audit = memory.audits.get(businessId) ?? null;
     const template: PitchTemplate | undefined = DEFAULT_PITCH_TEMPLATES.find((t) => t.service === service);
     if (!template) throw new Error(`No template for service "${service}"`);
-    const { vars, basedOn } = pitchVariables(business, memory.audits.get(businessId) ?? null, tone);
+    let { vars, basedOn } = pitchVariables(business, audit, tone);
+    // AI writes the personal sentence; if it fails the grounding check, the template sentence stays.
+    const ai = writeFinding ? await writeFinding(business, audit) : null;
+    if (ai) {
+      vars = { ...vars, finding: ai.finding, rating_line: "" };
+      basedOn = ai.basedOn;
+    }
     return { businessId, service, tone, ...renderTemplate(template, vars), generatedAt: new Date().toISOString(), basedOn };
   },
 

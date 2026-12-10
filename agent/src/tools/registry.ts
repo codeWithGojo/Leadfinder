@@ -12,11 +12,14 @@
 import { z } from "zod";
 import * as S from "./schemas";
 import type { ResearchMemory } from "../engine/memory";
+import type { Business, WebsiteAudit } from "../../../src/types/index";
 
 export interface ToolContext {
   jobId: string;
   memory: ResearchMemory;
   signal: AbortSignal;
+  /** Present when a model is configured: writes the personal pitch sentence. */
+  writeFinding?: (business: Business, audit: WebsiteAudit | null) => Promise<{ finding: string; basedOn: string[] } | null>;
 }
 
 /** Throw this from a tool to say whether trying again could help. */

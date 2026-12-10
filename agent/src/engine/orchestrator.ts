@@ -27,6 +27,8 @@ import { ResearchMemory } from "./memory";
 import { rulePlanner, type Planner, type ResearchPlan } from "./planner";
 import { isInLocation } from "./location";
 import { candidateUrls, decideWebsite, type UrlCheck, type WebsiteDecision } from "./verify";
+import type { ReasoningModel } from "../ai/model";
+import { acceptInvestigation, createAiPlanner, investigateBusiness, writeFinding } from "../ai/agents";
 
 class Cancelled extends Error {}
 
@@ -69,7 +71,12 @@ interface JobState {
 
 export interface EngineOptions {
   tools: ToolImplementations;
+  /** Optional AI model. Without it the engine runs on rules alone. */
+  model?: ReasoningModel;
+  /** Overrides the planner (default: AI planner if a model is set, else rules). */
   planner?: Planner;
+  /** Max unclear businesses the AI investigates per job. Default 15. */
+  maxAiInvestigations?: number;
   /** Retry backoff base; tests pass 0. */
   backoffMs?: number;
   /** Called on every job change, e.g. to write the row to Supabase later. */
@@ -81,7 +88,6 @@ const STOPPED_MSG = "Job stopped by user before completion. Partial results were
 const FREE_TOOLS = new Set<ToolName>(["calculate_opportunity_score", "save_qualified_lead", "generate_sales_pitch"]);
 
 export function createAgentEngine(opts: EngineOptions) {
-  const planner = opts.planner ?? rulePlanner;
   const jobs = new Map<string, JobState>();
   let seq = 0;
 
@@ -136,6 +142,19 @@ export function createAgentEngine(opts: EngineOptions) {
     let plan!: ResearchPlan;
     let budgetHit = false;
     let paidCalls = 0;
+    let modelCalls = 0;
+
+    // Every model call is counted against the plan's model budget.
+    const model: ReasoningModel | undefined = opts.model && {
+      name: opts.model.name,
+      step: async (req) => {
+        await control.checkpoint();
+        if (plan && modelCalls >= plan.maxModelCalls) throw new Error(`Model budget of ${plan.maxModelCalls} calls reached`);
+        modelCalls++;
+        return opts.model!.step(req);
+      },
+    };
+    const planner: Planner = opts.planner ?? (model ? createAiPlanner(model, (why) => emit("warning", `AI planner unavailable (${why}). Using the rule-based plan.`)) : rulePlanner);
 
     /** Every tool call goes through here: budget check, then validated + retried call. */
     async function call<N extends ToolName>(name: N, input: unknown): Promise<ToolResult<ToolOutputs[N]>> {
@@ -254,6 +273,50 @@ export function createAgentEngine(opts: EngineOptions) {
         emit(d.verdict === "inconclusive" ? "warning" : "verified", msg, b.name);
       });
 
+      /* ---------- 4b. AI review of unclear businesses ---------- */
+      const unclear = memory.all().filter((b) => state.decisions.get(b.id)?.verdict === "inconclusive");
+      if (model && unclear.length && !budgetHit) {
+        const limit = opts.maxAiInvestigations ?? 15;
+        emit("info", `AI is investigating ${Math.min(limit, unclear.length)} unclear business${unclear.length === 1 ? "" : "es"}.`);
+        for (const b of unclear.slice(0, limit)) {
+          await control.checkpoint();
+          if (budgetHit) break;
+          const { notes } = memory.get(b.id);
+          const r = await investigateBusiness(model, b, notes, {
+            checkWebsite: async (url) => {
+              const v = await call("verify_website", { businessId: b.id, url });
+              notes.checks.push({ origin: "ai_lookup", url, result: v.ok ? v.data : null });
+              return v.ok ? v.data : { error: v.error };
+            },
+            searchWeb: async (query) => {
+              const s = await call("search_business_online", { businessId: b.id, query });
+              if (!s.ok) return { error: s.error };
+              notes.search = notes.search
+                ? { results: [...notes.search.results, ...s.data.results], possibleOfficialDomains: [...new Set([...notes.search.possibleOfficialDomains, ...s.data.possibleOfficialDomains])] }
+                : s.data;
+              return s.data;
+            },
+            checkSocials: async () => {
+              const so = await call("find_social_profiles", { businessId: b.id });
+              if (!so.ok) return { error: so.error };
+              notes.socials = so.data;
+              b.socials = so.data.profiles;
+              return so.data;
+            },
+          });
+          const { decision, outcome } = acceptInvestigation(r.ok ? r.data : null, notes, notes.checks, new Date().toISOString());
+          state.decisions.set(b.id, decision);
+          b.website = decision.website;
+          notes.evidence = decision.website.evidence;
+          const msg =
+            outcome === "ai_accepted" ? `AI found a working site: ${decision.auditUrl}`
+            : outcome === "rules_resolved" ? `Resolved after follow-up checks: ${decision.verdict === "has_website" ? `website ${decision.auditUrl}` : "no website"}.`
+            : outcome === "ai_rejected" ? "AI's answer wasn't backed by the evidence, so it was rejected. Still needs a manual check."
+            : r.ok ? `Still unclear: ${r.data.reasoning}` : `AI review failed (${r.error}). Still needs a manual check.`;
+          emit(outcome === "ai_accepted" || outcome === "rules_resolved" ? "verified" : "warning", msg, b.name);
+        }
+      }
+
       /* ---------- 5. auditing ---------- */
       await enter("auditing");
       const withSite = memory.all().filter((b) => state.decisions.get(b.id)?.verdict === "has_website");
@@ -297,13 +360,15 @@ export function createAgentEngine(opts: EngineOptions) {
       const ranked = memory.all().sort((a, z) => (z.opportunityScore ?? -1) - (a.opportunityScore ?? -1));
       for (const b of ranked) {
         if ((b.opportunityScore ?? 0) < plan.qualifyThreshold) continue;
+        if (plan.emphasis === "no_website" && b.website.status !== "no_website" && b.website.status !== "needs_verification") continue;
+        if (plan.emphasis === "needs_improvement" && b.website.status !== "needs_improvement") continue;
         await call("save_qualified_lead", { jobId: job.id, businessId: b.id, reason: `Opportunity score ${b.opportunityScore}, website: ${b.website.status}` });
       }
       job.resultBusinessIds = ranked.map((b) => b.id);
       const tally = (st: string) => ranked.filter((b) => b.website.status === st).length;
       emit(
         "info",
-        `${memory.qualified.size} qualified of ${ranked.length}: ${tally("no_website")} with no website, ${tally("needs_improvement")} need improvement, ${tally("needs_verification")} need a manual check, ${tally("good")} already good.`,
+        `${memory.qualified.size} qualified of ${ranked.length}: ${tally("no_website")} with no website, ${tally("needs_improvement")} need improvement, ${tally("needs_verification")} need a manual check, ${tally("good")} already good. Tool calls: ${paidCalls}${model ? `, model calls: ${modelCalls}` : ""}.`,
       );
       return finish();
     } catch (err) {
@@ -376,7 +441,12 @@ export function createAgentEngine(opts: EngineOptions) {
     async generatePitches(jobId: string, businessId: string, service: PitchService, tone: PitchTone): Promise<PitchSet> {
       const s = must(jobId);
       const runner = createToolRunner(opts.tools, { backoffMs: opts.backoffMs });
-      const r = await runner.runTool("generate_sales_pitch", { businessId, service, tone }, { jobId, memory: s.memory, signal: new AbortController().signal });
+      const m = opts.model;
+      const r = await runner.runTool(
+        "generate_sales_pitch",
+        { businessId, service, tone },
+        { jobId, memory: s.memory, signal: new AbortController().signal, writeFinding: m ? (b, a) => writeFinding(m, b, a) : undefined },
+      );
       if (!r.ok) throw new Error(r.error);
       return r.data as PitchSet;
     },

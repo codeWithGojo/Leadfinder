@@ -7,3 +7,8 @@ export { createToolRunner, ToolError, TOOL_SPECS, type ToolImplementations, type
 export { createFakeTools, type FakeToolOptions } from "./tools/fake";
 export { builtinTools } from "./tools/builtin";
 export * as schemas from "./tools/schemas";
+export type { ReasoningModel, ModelRequest, ModelStep, ModelTool, AiTask } from "./ai/model";
+export { runModelLoop, type LoopTool, type LoopResult } from "./ai/loop";
+export { FakeModel } from "./ai/fake-model";
+export { OpenAIModel } from "./ai/openai-model";
+export { createAiPlanner, investigateBusiness, acceptInvestigation, writeFinding, factsFor, findingIsGrounded } from "./ai/agents";

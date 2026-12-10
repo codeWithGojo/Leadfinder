@@ -20,6 +20,10 @@ export const researchPlanSchema = z.object({
   runAudits: z.boolean(),
   /** Opportunity score at or above which a business is saved as qualified. */
   qualifyThreshold: z.number().min(0).max(100),
+  /** Which leads count as qualified: set by the AI planner from the objective. */
+  emphasis: z.enum(["no_website", "needs_improvement", "any"]).default("any"),
+  /** Hard cap on model calls for the whole job. */
+  maxModelCalls: z.number().int().min(0).max(2000).default(60),
   /** Businesses researched in parallel. */
   concurrency: z.number().int().min(1).max(10),
 });
@@ -40,6 +44,8 @@ export const rulePlanner: Planner = {
       verificationDepth: s.depth,
       runAudits: s.runAudits,
       qualifyThreshold: 50,
+      emphasis: "any",
+      maxModelCalls: Math.min(2000, s.targetCount * 3 + 10),
       concurrency: s.depth === "quick" ? 5 : 3,
     };
     return researchPlanSchema.parse(plan);
