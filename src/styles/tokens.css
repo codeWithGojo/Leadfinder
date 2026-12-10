@@ -1,0 +1,145 @@
+/* =================================================================
+   LocalLead design tokens — single source of truth for every color.
+   Components use only these (via Tailwind names in globals.css).
+
+   Naming:
+     --accent / --accent-fg   solid fill + the text that sits on it
+     --brand                  accent used as text/icon/tint on surfaces
+                              (darker in light theme so it passes AA)
+   ================================================================= */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #08090a;
+  --surface: #0f1112;
+  --elev: #15181a;
+  --elev-2: #1b1f21;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+  --fg: #eceeea;
+  --muted: #a3a8a1;
+  --subtle: #858b84;
+
+  --accent: #c6f36b;
+  --accent-hover: #d2f784;
+  --accent-dim: #9fcb45;
+  --accent-fg: #0c1006;
+  --brand: #c6f36b;
+
+  --success: #c6f36b;
+  --warn: #f2bb55;
+  --danger: #f47b6f;
+  --info: #7fa8ff;
+  --violet: #a993ff;
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --knob: #ffffff;
+  --shine: rgb(255 255 255 / 0.5);
+  --glass: rgb(20 23 24 / 0.6);
+  --shadow-card: 0 20px 40px -24px rgb(0 0 0 / 0.8);
+  --shadow-accent: 0 8px 24px -12px rgb(198 243 107 / 0.55);
+  --glow: none;
+  --prism-opacity: 0.42;
+  --prism-blend: screen;
+  --grain-opacity: 0.035;
+  --chart-1: #7fa8ff;
+  --chart-2: #c6f36b;
+  --chart-3: #f2bb55;
+  --chart-4: #858b84;
+  --chart-5: #f47b6f;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --elev: #f3f3f1;
+  --elev-2: #ebebe8;
+  --line: rgb(17 19 17 / 0.09);
+  --line-strong: rgb(17 19 17 / 0.16);
+  --fg: #141613;
+  --muted: #4f554d;
+  --subtle: #646a62;
+
+  --accent: #b9ec52;
+  --accent-hover: #c8f26e;
+  --accent-dim: #8fc22c;
+  --accent-fg: #0c1006;
+  --brand: #3b6a0a;
+
+  --success: #3b6a0a;
+  --warn: #9a5800;
+  --danger: #bf3326;
+  --info: #2d5bcc;
+  --violet: #5e44c9;
+
+  --scrim: rgb(20 22 20 / 0.35);
+  --knob: #ffffff;
+  --shine: rgb(255 255 255 / 0.7);
+  --glass: rgb(255 255 255 / 0.72);
+  --shadow-card: 0 1px 2px rgb(17 19 17 / 0.05), 0 12px 32px -16px rgb(17 19 17 / 0.16);
+  --shadow-accent: 0 6px 18px -10px rgb(80 120 10 / 0.45);
+  --glow: none;
+  --prism-opacity: 0.22;
+  --prism-blend: multiply;
+  --grain-opacity: 0;
+  --chart-1: #3d6fe0;
+  --chart-2: #6aa317;
+  --chart-3: #d08a10;
+  --chart-4: #9aa097;
+  --chart-5: #d2483a;
+}
+
+[data-theme="lime"] {
+  color-scheme: dark;
+  --bg: #0a0c0b;
+  --surface: #0e1210;
+  --elev: #131815;
+  --elev-2: #19201b;
+  --line: rgb(182 255 59 / 0.08);
+  --line-strong: rgb(182 255 59 / 0.16);
+  --fg: #eef3ec;
+  --muted: #a4ad9f;
+  --subtle: #889283;
+
+  --accent: #a3ff12;
+  --accent-hover: #b6ff3b;
+  --accent-dim: #7fcc0a;
+  --accent-fg: #0a0f02;
+  --brand: #b6ff3b;
+
+  --success: #b6ff3b;
+  --warn: #f5c451;
+  --danger: #ff7a6b;
+  --info: #86b0ff;
+  --violet: #b19dff;
+
+  --scrim: rgb(0 0 0 / 0.65);
+  --knob: #ffffff;
+  --shine: rgb(255 255 255 / 0.55);
+  --glass: rgb(14 18 16 / 0.62);
+  --shadow-card: 0 20px 40px -24px rgb(0 0 0 / 0.9);
+  --shadow-accent: 0 0 0 1px rgb(163 255 18 / 0.35), 0 8px 28px -6px rgb(163 255 18 / 0.5);
+  --glow: 0 0 0 1px rgb(163 255 18 / 0.28), 0 0 24px -4px rgb(163 255 18 / 0.45);
+  --prism-opacity: 0.32;
+  --prism-blend: screen;
+  --grain-opacity: 0.03;
+  --chart-1: #86b0ff;
+  --chart-2: #a3ff12;
+  --chart-3: #f5c451;
+  --chart-4: #889283;
+  --chart-5: #ff7a6b;
+}
+
+/* Scale tokens (spacing uses Tailwind's 4px scale). */
+:root {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

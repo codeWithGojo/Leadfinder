@@ -54,7 +54,13 @@ export function CrmView() {
     replace({ ...l, status: to });
     try {
       await api.updateLead(id, { status: to });
-      toast("success", `Moved to ${LEAD_STATUS[to].label}`, biz?.get(l.businessId)?.name);
+      toast("success", `Moved to ${LEAD_STATUS[to].label}`, biz?.get(l.businessId)?.name, {
+        label: "Undo",
+        onClick: async () => {
+          replace(l);
+          await api.updateLead(id, { status: l.status });
+        },
+      });
     } catch (e) {
       replace(l);
       toast("error", "Could not move lead", e instanceof Error ? e.message : undefined);
@@ -71,9 +77,9 @@ export function CrmView() {
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           ["Total leads", leads.data?.length ?? 0, "text-fg"],
-          ["Interested", leads.data?.filter((l) => l.status === "interested").length ?? 0, "text-lime"],
+          ["Replied", leads.data?.filter((l) => l.status === "replied").length ?? 0, "text-warn"],
           ["Follow-ups due", dueSoon, "text-warn"],
-          ["Converted", leads.data?.filter((l) => l.status === "converted").length ?? 0, "text-info"],
+          ["Won", leads.data?.filter((l) => l.status === "won").length ?? 0, "text-brand"],
         ].map(([k, v, c]) => (
           <Spotlight key={k as string} className="surface p-4">
             <p className="text-xs text-muted">{k}</p>
@@ -84,11 +90,11 @@ export function CrmView() {
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="md:w-72"><Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search leads" aria-label="Search leads" /></div>
-        <div className="flex gap-2">
-          <Select aria-label="Filter by priority" value={priority} onChange={(e) => setPriority(e.target.value as LeadPriority | "")} className="w-36">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Select aria-label="Filter by priority" value={priority} onChange={(e) => setPriority(e.target.value as LeadPriority | "")} className="w-full sm:w-36">
             <option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </Select>
-          <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as LeadStatus | "")} className="w-40">
+          <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as LeadStatus | "")} className="w-full sm:w-40">
             <option value="">All statuses</option>{ORDER.map((s) => <option key={s} value={s}>{LEAD_STATUS[s].label}</option>)}
           </Select>
         </div>
@@ -108,7 +114,7 @@ export function CrmView() {
                   onDragOver={(e) => { e.preventDefault(); setOver(s); }}
                   onDragLeave={() => setOver((o) => (o === s ? null : o))}
                   onDrop={() => { if (dragId) void move(dragId, s); setDragId(null); setOver(null); }}
-                  className={cn("flex min-h-[420px] flex-col rounded-[18px] border border-line bg-surface/50 p-2 transition-colors", over === s && "border-lime/40 bg-lime/[0.04]")}
+                  className={cn("flex min-h-[420px] flex-col rounded-[18px] border border-line bg-surface/50 p-2 transition-colors", over === s && "border-brand/40 bg-brand/[0.04]")}
                 >
                   <div className="flex items-center justify-between px-2 pb-2 pt-1">
                     <LeadStatusBadge status={s} />
@@ -134,8 +140,8 @@ export function CrmView() {
               {filtered.map((l) => {
                 const b = biz.get(l.businessId);
                 return (
-                  <tr key={l.id} onClick={() => setOpenId(l.id)} className="cursor-pointer border-b border-line/60 transition-colors last:border-0 hover:bg-white/[0.02]">
-                    <td className="px-4 py-3"><button className="text-left font-medium hover:text-lime" onClick={() => setOpenId(l.id)}>{b?.name}</button><p className="text-xs text-subtle">{b?.category} · {b?.city}</p></td>
+                  <tr key={l.id} onClick={() => setOpenId(l.id)} className="cursor-pointer border-b border-line/60 transition-colors last:border-0 hover:bg-fg/[0.02]">
+                    <td className="px-4 py-3"><button className="text-left font-medium hover:text-brand" onClick={() => setOpenId(l.id)}>{b?.name}</button><p className="text-xs text-subtle">{b?.category} · {b?.city}</p></td>
                     <td className="px-3 py-3"><LeadStatusBadge status={l.status} /></td>
                     <td className="px-3 py-3"><PriorityBadge value={l.priority} /></td>
                     <td className="px-3 py-3"><ScoreBar score={b?.opportunityScore ?? null} /></td>
@@ -170,10 +176,10 @@ function LeadCard({ lead, b, onOpen, onDragStart, dragging }: { lead: SavedLead;
       onDragStart={onDragStart}
       onClick={onOpen}
       whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-      className={cn("group rounded-xl border border-line bg-elev p-3 text-left shadow-[0_1px_0_rgb(255_255_255/0.03)_inset] transition-[border-color,opacity] hover:border-line-strong", dragging && "opacity-40")}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className={cn("group rounded-xl border border-line bg-elev p-3 text-left  transition-[border-color,opacity] hover:border-line-strong", dragging && "opacity-40")}
     >
-      <p className="truncate text-[13px] font-medium group-hover:text-lime">{b?.name ?? "…"}</p>
+      <p className="truncate text-[13px] font-medium group-hover:text-brand">{b?.name ?? "…"}</p>
       <p className="truncate text-[11px] text-subtle">{b?.category} · {b?.city}</p>
       <div className="mt-2.5 flex items-center justify-between">
         <PriorityBadge value={lead.priority} />

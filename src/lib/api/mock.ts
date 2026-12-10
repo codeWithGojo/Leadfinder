@@ -6,7 +6,7 @@
 import type {
   Business,
   LeadFilters,
-  Pitch,
+  PitchTemplate,
   ResearchEvent,
   ResearchJob,
   ResearchSettings,
@@ -25,6 +25,8 @@ import {
   buildSampleSavedLeads,
   hash,
 } from "@/lib/mock/data";
+import { DEFAULT_PITCH_TEMPLATES } from "@/config/pitch-templates";
+import { pitchVariables, renderTemplate } from "@/lib/pitch";
 
 const wait = (ms = 280 + Math.random() * 320) => new Promise((r) => setTimeout(r, ms));
 const hasStorage = () => typeof window !== "undefined" && !!window.localStorage;
@@ -38,14 +40,18 @@ function load<T>(key: string, fallback: () => T): T {
     /* corrupted storage — reset below */
   }
   const v = fallback();
-  localStorage.setItem(key, JSON.stringify(v));
+  save(key, v);
   return v;
 }
 function save<T>(key: string, v: T) {
-  if (hasStorage()) localStorage.setItem(key, JSON.stringify(v));
+  try {
+    if (hasStorage()) localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* quota or privacy mode — demo keeps working in memory for this page */
+  }
 }
 
-const K = { leads: "ll.demo.leads.v2", jobs: "ll.demo.jobs.v2" };
+const K = { leads: "ll.demo.leads.v3", jobs: "ll.demo.jobs.v3", dismissed: "ll.demo.dismissed.v1", templates: "ll.demo.templates.v1" };
 
 /* ---------------- research simulation ---------------- */
 
@@ -72,7 +78,12 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 function poolFor(s: ResearchSettings): Business[] {
   const text = `${s.objective} ${s.location} ${s.category}`.toLowerCase();
-  const cities = CITY_NAMES.filter((c) => text.includes(c.toLowerCase()));
+  let cities = CITY_NAMES.filter((c) => text.includes(c.toLowerCase()));
+  // A country with no city ("dentists in Kenya") means every sample city in that country.
+  if (!cities.length) {
+    const countries = COUNTRY_NAMES.filter((c) => text.includes(c.toLowerCase()));
+    cities = [...new Set(SAMPLE_BUSINESSES.filter((b) => countries.includes(b.country)).map((b) => b.city))];
+  }
   const cats = CATEGORY_NAMES.filter((c) => text.includes(c.toLowerCase().replace(/s$/, "")) || text.includes(c.toLowerCase()));
   let pool = SAMPLE_BUSINESSES.filter(
     (b) => (cities.length === 0 || cities.includes(b.city)) && (cats.length === 0 || cats.includes(b.category)),
@@ -157,7 +168,14 @@ function jobs(): StoredJob[] {
 /* ---------------- leads ---------------- */
 
 function leads(): SavedLead[] {
-  return load(K.leads, () => buildSampleSavedLeads(SAMPLE_BUSINESSES));
+  return load(K.leads, () => buildSampleSavedLeads(SAMPLE_BUSINESSES, Date.now()));
+}
+
+const dismissed = () => new Set(load<string[]>(K.dismissed, () => []));
+
+function templates(): PitchTemplate[] {
+  const saved = load<PitchTemplate[]>(K.templates, () => []);
+  return DEFAULT_PITCH_TEMPLATES.map((d) => saved.find((x) => x.service === d.service) ?? d);
 }
 
 function withSaved(b: Business): Business {
@@ -191,8 +209,10 @@ export const mockApi: LocalLeadApi = {
     await wait();
     const q = f.q.trim().toLowerCase();
     const jobIds = f.jobId ? new Set((await mockApi.getResearchJob(f.jobId))?.resultBusinessIds ?? []) : null;
+    const hidden = dismissed();
+    const status = new Map(leads().map((l) => [l.businessId, l.status]));
     let items = SAMPLE_BUSINESSES.filter(
-      (b) => !jobIds || jobIds.has(b.id),
+      (b) => !hidden.has(b.id) && (!jobIds || jobIds.has(b.id)),
     ).filter(
       (b) =>
         (!q || `${b.name} ${b.category} ${b.city} ${b.phone ?? ""}`.toLowerCase().includes(q)) &&
@@ -202,7 +222,8 @@ export const mockApi: LocalLeadApi = {
         (!f.websiteStatus || b.website.status === f.websiteStatus) &&
         (b.opportunityScore ?? 0) >= f.minOpportunity &&
         (b.digitalPresenceScore ?? 0) >= f.minPresence &&
-        (!f.confidence || b.researchConfidence === f.confidence),
+        (!f.confidence || b.researchConfidence === f.confidence) &&
+        (!f.leadStatus || (f.leadStatus === "unsaved" ? !status.has(b.id) : status.get(b.id) === f.leadStatus)),
     );
     const dir = f.dir === "asc" ? 1 : -1;
     const key: Record<LeadFilters["sort"], (b: Business) => number | string> = {
@@ -332,11 +353,52 @@ export const mockApi: LocalLeadApi = {
     save(K.leads, leads().filter((l) => l.id !== id));
   },
 
-  async generatePitch(businessId, kind, tone) {
-    await wait(900);
+  async dismissBusinesses(ids) {
+    await wait(120);
+    save(K.dismissed, [...new Set([...dismissed(), ...ids])]);
+  },
+
+  async restoreBusinesses(ids) {
+    const drop = new Set(ids);
+    save(K.dismissed, [...dismissed()].filter((id) => !drop.has(id)));
+  },
+
+  async bulkSetLeadStatus(businessIds, status) {
+    await wait(150);
+    const list = leads();
+    const now = new Date().toISOString();
+    for (const businessId of businessIds) {
+      const l = list.find((x) => x.businessId === businessId);
+      if (l) l.status = status;
+      else list.unshift({ id: uid("lead"), businessId, status, priority: "medium", followUpAt: null, notes: [], outreach: [], createdAt: now });
+    }
+    save(K.leads, list);
+  },
+
+  async listPitchTemplates() {
+    await wait(120);
+    return templates();
+  },
+
+  async savePitchTemplate(t) {
+    await wait(150);
+    const next = { ...t, custom: true, updatedAt: new Date().toISOString() };
+    save(K.templates, [...templates().filter((x) => x.custom && x.service !== t.service), next]);
+    return next;
+  },
+
+  async resetPitchTemplate(service) {
+    save(K.templates, templates().filter((x) => x.custom && x.service !== service));
+    return DEFAULT_PITCH_TEMPLATES.find((d) => d.service === service)!;
+  },
+
+  async generatePitches(businessId, service, tone) {
+    await wait(700);
     const b = SAMPLE_BUSINESSES.find((x) => x.id === businessId);
     if (!b) throw new Error("Business not found");
-    return templatePitch(b, kind, tone);
+    const tpl = templates().find((x) => x.service === service) ?? DEFAULT_PITCH_TEMPLATES[0];
+    const { vars, basedOn } = pitchVariables(b, b.website.status === "no_website" ? null : buildSampleAudit(b), tone);
+    return { businessId, service, tone, ...renderTemplate(tpl, vars), generatedAt: new Date().toISOString(), basedOn };
   },
 
   async getAccount() {
@@ -349,39 +411,3 @@ export const mockApi: LocalLeadApi = {
     return buildSampleAdmin();
   },
 };
-
-/** Demo-only: a deterministic template, labelled in the UI as not AI-generated. */
-function templatePitch(b: Business, kind: Pitch["kind"], tone: "friendly" | "formal" | "direct"): Pitch {
-  const audit = buildSampleAudit(b);
-  const hi = tone === "formal" ? `Good day,` : tone === "direct" ? `Hi —` : `Hi there 👋`;
-  const facts: string[] = [];
-  let hook: string;
-  if (b.website.status === "no_website") {
-    hook = `I came across ${b.name} on Google${b.googleRating ? ` (${b.googleRating}★ from ${b.reviewCount} reviews — great work)` : ""} and couldn't find a website for you anywhere.`;
-    facts.push("No website found across 4 sources");
-  } else if (audit) {
-    const worst = [...audit.categories].sort((x, y) => (x.score ?? 0) - (y.score ?? 0))[0];
-    hook = `I ran a quick check on ${b.website.url?.replace("https://", "")} — it scores ${audit.overallScore}/100 overall, with ${worst.label.toLowerCase()} the weakest area (${worst.score}/100).`;
-    facts.push(`Audit overall ${audit.overallScore}/100`, `${worst.label}: ${worst.score}/100`);
-  } else {
-    hook = `I was looking at ${b.name}'s online presence in ${b.city}.`;
-  }
-  if (b.googleRating) facts.push(`Google rating ${b.googleRating}`);
-  facts.push(`${b.category} in ${b.city}`);
-
-  const value = `Most ${b.category.toLowerCase()} customers in ${b.city} search on their phones before they call. A fast, mobile-first site with click-to-call and directions usually turns that search traffic into bookings.`;
-  const bodies: Record<Pitch["kind"], string> = {
-    whatsapp: `${hi}\n\n${hook}\n\n${value}\n\nWould you be open to a 10-minute call this week? I can share a free mock-up first.`,
-    email: `${hi}\n\n${hook}\n\n${value}\n\nI've put together a short summary of what I found and what I'd change first. Happy to send it over, or walk you through it on a quick call.\n\nBest regards,\n[Your name]`,
-    intro: `${hook} I help ${b.category.toLowerCase()} businesses in ${b.city} get more calls and bookings from their website.`,
-    proposal: `Website redesign proposal — ${b.name}\n\n1. Current situation\n${hook}\n\n2. Goals\n• Mobile-first layout that loads in under 2.5s\n• Clear calls-to-action: call, WhatsApp, directions\n• Local SEO: LocalBusiness schema, Google profile alignment\n\n3. Scope\n• 5-page site (Home, About, Services/Menu, Gallery, Contact)\n• Copy refresh and photography guidance\n• Analytics and enquiry tracking\n\n4. Timeline\n3–4 weeks from kickoff.\n\n5. Next step\nA 20-minute call to confirm priorities.`,
-  };
-  return {
-    kind,
-    businessId: b.id,
-    subject: kind === "email" ? `Quick idea for ${b.name}'s website` : undefined,
-    body: bodies[kind],
-    generatedAt: new Date().toISOString(),
-    basedOn: facts,
-  };
-}

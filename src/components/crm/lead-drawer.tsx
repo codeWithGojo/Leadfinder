@@ -28,9 +28,10 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
 
   const patch = async (p: Partial<Pick<SavedLead, "status" | "priority" | "followUpAt">>) => {
     if (!lead) return;
+    const before = { status: lead.status, priority: lead.priority, followUpAt: lead.followUpAt };
     try {
       onChange(await api.updateLead(lead.id, p));
-      toast("success", "Lead updated");
+      toast("success", "Lead updated", undefined, { label: "Undo", onClick: async () => onChange(await api.updateLead(lead.id, before)) });
     } catch (e) {
       toast("error", "Update failed", e instanceof Error ? e.message : undefined);
     }
@@ -40,7 +41,7 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
     <AnimatePresence>
       {lead && (
         <div className="fixed inset-0 z-[75]">
-          <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-scrim backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -48,7 +49,7 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 360, damping: 38 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface"
           >
             <div className="flex items-start justify-between gap-3 border-b border-line p-5">
@@ -57,7 +58,7 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
                 <p className="text-[13px] text-muted">{business?.category} · {business?.city}</p>
                 {business && <div className="mt-2"><WebsiteStatusBadge status={business.website.status} /></div>}
               </div>
-              <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-subtle hover:bg-white/5 hover:text-fg"><X className="h-4 w-4" /></button>
+              <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-subtle hover:bg-fg/5 hover:text-fg"><X className="h-4 w-4" /></button>
             </div>
             <div className="flex-1 space-y-6 overflow-y-auto p-5">
               <div className="grid grid-cols-2 gap-3">
@@ -79,8 +80,8 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
                 </div>
               )}
               <div className="flex gap-2">
-                <Link href={`/leads/${lead.businessId}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong text-[13px] hover:bg-white/[0.04]">Profile <ArrowUpRight className="h-3.5 w-3.5" /></Link>
-                <Link href={`/pitches?business=${lead.businessId}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong text-[13px] hover:bg-white/[0.04]"><MessageSquareText className="h-3.5 w-3.5" /> Pitch</Link>
+                <Link href={`/leads/${lead.businessId}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong text-[13px] hover:bg-fg/[0.04]">Profile <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                <Link href={`/pitches?business=${lead.businessId}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line-strong text-[13px] hover:bg-fg/[0.04]"><MessageSquareText className="h-3.5 w-3.5" /> Pitch</Link>
               </div>
 
               <section>
@@ -88,7 +89,7 @@ export function LeadDrawer({ lead, business, onClose, onChange, onRemoved }: { l
                 <p className="mb-2 text-xs text-subtle">Records contact you made yourself. Nothing is sent from here.</p>
                 <div className="flex gap-2">
                   <Select aria-label="Channel" value={outreach.channel} onChange={(e) => setOutreach((o) => ({ ...o, channel: e.target.value as OutreachEntry["channel"] }))} className="w-32">
-                    <option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="call">Call</option><option value="in_person">In person</option>
+                    <option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="sms">SMS</option><option value="call">Call</option><option value="in_person">In person</option>
                   </Select>
                   <div className="flex-1"><Input aria-label="Outreach summary" value={outreach.summary} onChange={(e) => setOutreach((o) => ({ ...o, summary: e.target.value }))} placeholder="What happened?" /></div>
                   <Button

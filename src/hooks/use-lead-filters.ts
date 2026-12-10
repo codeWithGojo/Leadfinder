@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import type { LeadFilters } from "@/types";
 
 export const DEFAULT_FILTERS: LeadFilters = {
-  q: "", jobId: "", country: "", city: "", category: "", websiteStatus: "", minOpportunity: 0, minPresence: 0, confidence: "", sort: "opportunity", dir: "desc", page: 1, pageSize: 12,
+  q: "", jobId: "", country: "", city: "", category: "", websiteStatus: "", minOpportunity: 0, minPresence: 0, confidence: "", leadStatus: "", sort: "opportunity", dir: "desc", page: 1, pageSize: 12,
 };
 
 /** Lead filters live in the URL so views are shareable and survive reloads. */
@@ -26,6 +26,7 @@ export function useLeadFilters() {
       minOpportunity: n("minOpportunity", 0),
       minPresence: n("minPresence", 0),
       confidence: (sp.get("confidence") ?? "") as LeadFilters["confidence"],
+      leadStatus: (sp.get("pipeline") ?? "") as LeadFilters["leadStatus"],
       sort: (sp.get("sort") ?? "opportunity") as LeadFilters["sort"],
       dir: (sp.get("dir") ?? "desc") as LeadFilters["dir"],
       page: n("page", 1),
@@ -37,7 +38,7 @@ export function useLeadFilters() {
       const next = { ...filters, ...patch, page: patch.page ?? 1 };
       const map: Record<string, string | number> = {
         q: next.q, job: next.jobId, country: next.country, city: next.city, category: next.category, status: next.websiteStatus,
-        minOpportunity: next.minOpportunity, minPresence: next.minPresence, confidence: next.confidence,
+        minOpportunity: next.minOpportunity, minPresence: next.minPresence, confidence: next.confidence, pipeline: next.leadStatus,
         sort: next.sort === "opportunity" ? "" : next.sort, dir: next.dir === "desc" ? "" : next.dir, page: next.page === 1 ? "" : next.page,
       };
       const qs = new URLSearchParams();

@@ -70,7 +70,7 @@ export function SettingsView() {
                   <p className="mt-3 text-3xl font-semibold tracking-tight">{a.plan.name}</p>
                   <p className="mt-1 text-sm text-muted"><span className="tabular text-fg">${a.plan.price}</span> / month · renews {fmtDate(a.plan.renewsAt)}</p>
                   <ul className="mt-5 space-y-2 text-[13px] text-muted">
-                    {["2,000 discoveries / month", "300 website audits", "100 AI research credits", "CSV export & CRM"].map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-lime" />{f}</li>)}
+                    {["2,000 discoveries / month", "300 website audits", "100 AI research credits", "CSV export & CRM"].map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-brand" />{f}</li>)}
                   </ul>
                   <div className="mt-6 flex gap-2">
                     <Button variant="primary" onClick={() => toast("info", "Billing portal not connected", "Plan changes will open the payment provider's portal once billing is integrated.")}>Upgrade</Button>

@@ -27,16 +27,31 @@ export function scoreTone(score: number | null | undefined): "good" | "mid" | "b
   return score >= 70 ? "good" : score >= 45 ? "mid" : "bad";
 }
 
-export const toneColor = { good: "var(--color-lime)", mid: "var(--color-warn)", bad: "var(--color-danger)", none: "var(--color-subtle)" } as const;
+export const toneColor = { good: "var(--color-brand)", mid: "var(--color-warn)", bad: "var(--color-danger)", none: "var(--color-subtle)" } as const;
 
-export function downloadCsv(filename: string, rows: (string | number | null)[][]) {
-  const esc = (v: string | number | null) => {
-    const s = v == null ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+type Cell = string | number | null;
+
+/**
+ * Downloads rows as CSV. "excel" adds a UTF-8 BOM so Excel shows accents and
+ * emoji correctly; "sheets" is plain UTF-8 with ISO dates and phone numbers kept
+ * as text, which Google Sheets imports cleanly (File → Import).
+ */
+export function downloadCsv(filename: string, rows: Cell[][], format: "excel" | "sheets" = "excel") {
+  const esc = (v: Cell) => {
+    let s = v == null ? "" : String(v);
+    // Leading +, =, -, @ would be read as a formula (and phone numbers lose their +).
+    if (format === "sheets" && /^[+=\-@]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const body = rows.map((r) => r.map(esc).join(",")).join("\r\n");
+  const blob = new Blob([format === "excel" ? "\uFEFF" : "", body], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: filename });
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** Tab-separated text: paste straight into Google Sheets or Excel. */
+export function toTsv(rows: Cell[][]): string {
+  return rows.map((r) => r.map((v) => (v == null ? "" : String(v).replace(/[\t\r\n]/g, " "))).join("\t")).join("\n");
 }

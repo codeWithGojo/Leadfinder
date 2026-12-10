@@ -20,6 +20,7 @@ export function Prism({ className, intensity = 1 }: { className?: string; intens
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       gsap.utils.toArray<HTMLElement>("[data-shard]", ref.current).forEach((el, i) => {
         gsap.to(el, {
+          delay: 2.5,
           rotate: `+=${i % 2 ? -14 : 12}`,
           xPercent: i % 2 ? 6 : -5,
           yPercent: i % 2 ? -4 : 5,
@@ -34,18 +35,22 @@ export function Prism({ className, intensity = 1 }: { className?: string; intens
   );
 
   const spectrum =
-    "conic-gradient(from 200deg at 50% 50%, rgba(198,243,107,0.0), rgba(198,243,107,0.55), rgba(127,168,255,0.5), rgba(169,147,255,0.45), rgba(244,123,111,0.25), rgba(198,243,107,0.0))";
+    "conic-gradient(from 200deg at 50% 50%, transparent, color-mix(in oklab, var(--brand) 55%, transparent), color-mix(in oklab, var(--info) 50%, transparent), color-mix(in oklab, var(--violet) 45%, transparent), color-mix(in oklab, var(--danger) 25%, transparent), transparent)";
 
   return (
-    <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} style={{ opacity: 0.42 * intensity }}>
+    <div ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} style={{ opacity: `calc(var(--prism-opacity) * ${intensity})` }}>
       {SHARDS.map((sh, i) => (
-        // blur lives on the wrapper so the clip-path edge is softened, not cut
-        <div key={i} data-shard className={cn("absolute mix-blend-screen", sh.pos)} style={{ filter: `blur(${sh.blur}px)`, opacity: sh.o }}>
-          <div className="h-full w-full" style={{ background: spectrum, clipPath: sh.clip }} />
+        // The shard is painted at 1/4 size with 1/4 blur, then scaled up: same look,
+        // ~16x cheaper to rasterize. will-change keeps it on its own GPU layer so the
+        // drift never re-runs the blur on the main thread.
+        <div key={i} data-shard className={cn("absolute mix-blend-[var(--prism-blend)] will-change-transform", sh.pos)} style={{ opacity: sh.o }}>
+          <div className="h-1/4 w-1/4 origin-top-left scale-[4]" style={{ filter: `blur(${sh.blur / 4}px)` }}>
+            <div className="h-full w-full" style={{ background: spectrum, clipPath: sh.clip }} />
+          </div>
         </div>
       ))}
       {/* crisp refraction line */}
-      <div className="absolute left-[18%] top-0 h-full w-px rotate-[24deg] bg-gradient-to-b from-transparent via-white/25 to-transparent" />
+      <div className="absolute left-[18%] top-0 h-full w-px rotate-[24deg] bg-gradient-to-b from-transparent via-fg/25 to-transparent" />
     </div>
   );
 }

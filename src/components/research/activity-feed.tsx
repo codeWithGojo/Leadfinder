@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const ICON = {
   info: [Info, "text-subtle"],
   found: [MapPin, "text-info"],
-  verified: [CheckCircle2, "text-lime"],
+  verified: [CheckCircle2, "text-brand"],
   audit: [FileSearch, "text-violet"],
   warning: [AlertTriangle, "text-warn"],
   error: [XCircle, "text-danger"],
@@ -26,7 +26,7 @@ export function ActivityFeed({ events, max = 40 }: { events: ResearchEvent[]; ma
               initial={{ opacity: 0, y: -8, filter: "blur(4px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-start gap-3 rounded-lg px-2 py-1.5 text-[13px]"
             >
               <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", c)} />

@@ -3,11 +3,11 @@ import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContaine
 import type { DashboardStats } from "@/types";
 
 const tooltipStyle = {
-  background: "rgba(21,24,26,0.92)",
-  border: "1px solid rgba(255,255,255,0.1)",
+  background: "var(--elev)",
+  border: "1px solid var(--line-strong)",
   borderRadius: 12,
   fontSize: 12,
-  color: "#eceeea",
+  color: "var(--fg)",
   backdropFilter: "blur(12px)",
 };
 
@@ -18,20 +18,20 @@ export function TrendChart({ data }: { data: DashboardStats["trend"] }) {
         <AreaChart data={data} margin={{ left: -18, right: 8, top: 10, bottom: 0 }}>
           <defs>
             <linearGradient id="gDisc" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#7fa8ff" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#7fa8ff" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="gQual" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#c6f36b" stopOpacity={0.32} />
-              <stop offset="100%" stopColor="#c6f36b" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.32} />
+              <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-          <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#646a64", fontSize: 12 }} />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: "#646a64", fontSize: 12 }} />
-          <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: "rgba(255,255,255,0.15)" }} />
-          <Area type="monotone" dataKey="discovered" name="Discovered" stroke="#7fa8ff" strokeWidth={2} fill="url(#gDisc)" animationDuration={1200} />
-          <Area type="monotone" dataKey="qualified" name="Qualified" stroke="#c6f36b" strokeWidth={2} fill="url(#gQual)" animationDuration={1400} />
+          <CartesianGrid stroke="var(--line)" vertical={false} />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "var(--subtle)", fontSize: 12 }} />
+          <YAxis tickLine={false} axisLine={false} tick={{ fill: "var(--subtle)", fontSize: 12 }} />
+          <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: "var(--line-strong)" }} />
+          <Area type="monotone" dataKey="discovered" name="Discovered" stroke="var(--chart-1)" strokeWidth={2} fill="url(#gDisc)" animationDuration={1200} />
+          <Area type="monotone" dataKey="qualified" name="Qualified" stroke="var(--chart-2)" strokeWidth={2} fill="url(#gQual)" animationDuration={1400} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -40,10 +40,10 @@ export function TrendChart({ data }: { data: DashboardStats["trend"] }) {
 
 export function DistributionChart({ stats }: { stats: DashboardStats }) {
   const data = [
-    { name: "No website", value: stats.noWebsite, color: "#c6f36b" },
-    { name: "Needs improvement", value: stats.needsImprovement, color: "#f2bb55" },
-    { name: "Good presence", value: stats.goodPresence, color: "#7fa8ff" },
-    { name: "Needs verification", value: Math.max(0, stats.discovered - stats.noWebsite - stats.needsImprovement - stats.goodPresence), color: "#646a64" },
+    { name: "No website", value: stats.noWebsite, color: "var(--chart-2)" },
+    { name: "Needs improvement", value: stats.needsImprovement, color: "var(--chart-3)" },
+    { name: "Good presence", value: stats.goodPresence, color: "var(--chart-1)" },
+    { name: "Needs verification", value: Math.max(0, stats.discovered - stats.noWebsite - stats.needsImprovement - stats.goodPresence), color: "var(--subtle)" },
   ];
   const total = data.reduce((a, b) => a + b.value, 0);
   return (

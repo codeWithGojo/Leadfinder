@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { loadSupabaseBrowser } from "@/lib/supabase/lazy";
 import { isSupabaseConfigured } from "@/lib/env";
+import { clearDemoCookie, hasDemoCookie } from "@/lib/demo";
 
 export interface SessionUser {
   name: string;
@@ -19,21 +20,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const sb = getSupabaseBrowser();
-    if (!sb) return;
-    sb.auth.getUser().then(({ data }) => {
-      const u = data.user;
-      if (u) setUser({ name: (u.user_metadata?.full_name as string) ?? u.email?.split("@")[0] ?? "Account", email: u.email ?? "", demo: false });
+    let cancelled = false;
+    let unsubscribe = () => {};
+    const toUser = (u: { email?: string; user_metadata?: Record<string, unknown> }): SessionUser => ({
+      name: (u.user_metadata?.full_name as string) ?? u.email?.split("@")[0] ?? "Account",
+      email: u.email ?? "",
+      demo: false,
     });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
-      const u = s?.user;
-      setUser(u ? { name: (u.user_metadata?.full_name as string) ?? u.email?.split("@")[0] ?? "Account", email: u.email ?? "", demo: false } : null);
+    loadSupabaseBrowser().then((sb) => {
+      if (!sb || cancelled) return;
+      sb.auth.getUser().then(({ data }) => {
+        if (cancelled) return;
+        const u = data.user;
+        if (!u && hasDemoCookie()) setUser(DEMO);
+        if (u) setUser(toUser(u));
+      });
+      const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
+        setUser(s?.user ? toUser(s.user) : hasDemoCookie() ? DEMO : null);
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
-    await getSupabaseBrowser()?.auth.signOut();
+    if (user?.demo) {
+      clearDemoCookie();
+      router.replace("/");
+      router.refresh();
+      return;
+    }
+    await (await loadSupabaseBrowser())?.auth.signOut();
     router.replace("/login");
     router.refresh();
   };

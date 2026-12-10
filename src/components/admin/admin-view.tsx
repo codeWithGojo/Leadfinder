@@ -76,11 +76,11 @@ export function AdminView() {
                 <div className="h-[260px] px-3 pb-4 pt-2">
                   <ResponsiveContainer>
                     <BarChart data={d.daily} margin={{ left: 0, right: 8, top: 10 }}>
-                      <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-                      <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: "#646a64", fontSize: 11 }} />
-                      <Tooltip cursor={{ fill: "rgba(255,255,255,0.03)" }} contentStyle={{ background: "rgba(21,24,26,0.92)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 12 }} />
-                      <Bar dataKey="authorized" stackId="a" fill="#c6f36b" fillOpacity={0.82} barSize={16} radius={[0, 0, 3, 3]} animationDuration={1000} />
-                      <Bar dataKey="blocked" stackId="a" fill="#f47b6f" barSize={16} radius={[3, 3, 0, 0]} animationDuration={1200} />
+                      <CartesianGrid stroke="var(--line)" vertical={false} />
+                      <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: "var(--subtle)", fontSize: 11 }} />
+                      <Tooltip cursor={{ fill: "var(--line)" }} contentStyle={{ background: "var(--elev)", border: "1px solid var(--line-strong)", borderRadius: 12, fontSize: 12 }} />
+                      <Bar dataKey="authorized" stackId="a" fill="var(--chart-2)" fillOpacity={0.82} barSize={16} radius={[0, 0, 3, 3]} animationDuration={1000} />
+                      <Bar dataKey="blocked" stackId="a" fill="var(--chart-5)" barSize={16} radius={[3, 3, 0, 0]} animationDuration={1200} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -95,7 +95,7 @@ export function AdminView() {
             <div className="grid gap-4 sm:grid-cols-2">
               {d.agentHealth.map((a) => <AgentCard key={a.name} a={a} />)}
               <Card data-reveal className="p-5 sm:col-span-2">
-                <p className="flex items-center gap-2 text-sm"><Activity className="h-4 w-4 text-lime" /> <AnimatedNumber value={d.activeJobs} /> active research jobs</p>
+                <p className="flex items-center gap-2 text-sm"><Activity className="h-4 w-4 text-brand" /> <AnimatedNumber value={d.activeJobs} /> active research jobs</p>
               </Card>
             </div>
           )}
@@ -110,7 +110,7 @@ export function AdminView() {
                     {d.log.filter((l) => outcome === "all" || l.outcome === outcome).map((l) => {
                       const o = OUTCOME[l.outcome];
                       return (
-                        <tr key={l.id} className="border-t border-line transition-colors hover:bg-white/[0.02]">
+                        <tr key={l.id} className="border-t border-line transition-colors hover:bg-fg/[0.02]">
                           <td className="px-3 py-3 text-muted">{timeAgo(l.at)}</td>
                           <td className="px-3 py-3 font-mono text-[13px]">{l.actor}</td>
                           <td className="px-3 py-3">{l.action}</td>
@@ -131,7 +131,7 @@ export function AdminView() {
 }
 
 function AgentCard({ a }: { a: { name: string; status: "operational" | "degraded" | "down"; latencyMs: number | null } }) {
-  const tone = a.status === "operational" ? "bg-lime" : a.status === "degraded" ? "bg-warn" : "bg-danger";
+  const tone = a.status === "operational" ? "bg-accent" : a.status === "degraded" ? "bg-warn" : "bg-danger";
   return (
     <Spotlight data-reveal className="surface p-5">
       <div className="flex items-center justify-between">

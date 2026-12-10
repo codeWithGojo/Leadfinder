@@ -55,7 +55,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[80] grid place-items-center p-4">
-          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-scrim backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             ref={panel}
             role="dialog"
@@ -64,15 +64,15 @@ export function Modal({
             initial={{ opacity: 0, y: 14, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className={cn("glass relative w-full max-w-lg rounded-[20px] bg-elev/90", className)}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className={cn("glass relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[20px] bg-elev", className)}
           >
             <div className="flex items-start justify-between gap-4 px-6 pt-5">
               <div>
                 <h2 id={id} className="text-base font-medium">{title}</h2>
                 {description && <p className="mt-1 text-sm text-muted">{description}</p>}
               </div>
-              <button data-close onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1 text-subtle hover:bg-white/5 hover:text-fg">
+              <button data-close onClick={onClose} aria-label="Close dialog" className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-subtle hover:bg-fg/5 hover:text-fg">
                 <X className="h-4 w-4" />
               </button>
             </div>

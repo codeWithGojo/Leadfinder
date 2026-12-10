@@ -68,7 +68,7 @@ export function ResearchWorkspace() {
           <button
             key={j.id}
             onClick={() => select(j.id)}
-            className={cn("w-full rounded-xl border px-3 py-2.5 text-left transition-colors", j.id === jobId ? "border-line-strong bg-white/[0.05]" : "border-transparent hover:bg-white/[0.03]")}
+            className={cn("w-full rounded-xl border px-3 py-2.5 text-left transition-colors", j.id === jobId ? "border-line-strong bg-fg/[0.05]" : "border-transparent hover:bg-fg/[0.03]")}
           >
             <p className="line-clamp-2 text-[13px] leading-snug">{j.settings.objective}</p>
             <div className="mt-1.5 flex items-center justify-between">
@@ -130,7 +130,7 @@ function IdleState({ initial, categories, onStart, busy }: { initial: string; ca
       <div className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
       <Prism intensity={0.6} />
       <div className="relative mx-auto max-w-3xl">
-        <div className="mx-auto mb-6 grid h-12 w-12 place-items-center rounded-2xl border border-lime/25 bg-lime/10 text-lime">
+        <div className="mx-auto mb-6 grid h-12 w-12 place-items-center rounded-2xl border border-brand/25 bg-brand/10 text-brand">
           <Bot className="h-6 w-6" />
         </div>
         <h2 className="text-balance text-center text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">What should we research?</h2>
@@ -180,7 +180,7 @@ function JobView({
 
         <Card className="p-5">
           <div className="mb-3 flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime"><Bot className="h-4 w-4" /></span>
+            <span className="grid h-8 w-8 place-items-center rounded-xl border border-brand/25 bg-brand/10 text-brand"><Bot className="h-4 w-4" /></span>
             <div>
               <p className="text-sm font-medium">Research agent</p>
               <p className="text-xs text-subtle">Started {timeAgo(job.createdAt)} · {api.mode === "demo" ? "demo simulation" : "live"}</p>
@@ -225,7 +225,7 @@ function JobView({
               {job.counts.verified} businesses verified{job.settings.runAudits ? `, ${job.counts.audited} websites audited` : ""}. Results are ranked by opportunity score.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href={`/leads?job=${job.id}`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-lime px-4 text-sm font-medium text-lime-ink transition-transform active:scale-95">
+              <Link href={`/leads?job=${job.id}`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg transition-transform active:scale-95">
                 Review results <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -257,7 +257,7 @@ function JobView({
           {([
             ["Discovered", job.counts.discovered, "text-info"],
             ["Investigated", job.counts.investigated, "text-fg"],
-            ["Verified", job.counts.verified, "text-lime"],
+            ["Verified", job.counts.verified, "text-brand"],
             ["Audited", job.counts.audited, "text-violet"],
           ] as const).map(([k, v, c]) => (
             <div key={k} className="bg-surface p-4">

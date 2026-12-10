@@ -74,7 +74,7 @@ export function AuditReport() {
           icon={<FileSearch />}
           title={b.website.url ? "No audit available" : "No website to audit"}
           body={b.website.url ? "This site hasn't been audited yet. Results are never estimated — request an audit to measure it." : `${b.name} has no verified website.`}
-          action={b.website.url ? <Button variant="primary" loading={requesting} onClick={rerun}>Request audit</Button> : <Link href={`/leads/${b.id}`} className="text-sm text-lime">Back to profile</Link>}
+          action={b.website.url ? <Button variant="primary" loading={requesting} onClick={rerun}>Request audit</Button> : <Link href={`/leads/${b.id}`} className="text-sm text-brand">Back to profile</Link>}
         />
       </Card>
     );
@@ -83,7 +83,7 @@ export function AuditReport() {
   const groups: { key: AuditFinding["severity"]; title: string; icon: typeof CheckCircle2; tone: string }[] = [
     { key: "critical", title: "Critical issues", icon: AlertOctagon, tone: "text-danger" },
     { key: "warning", title: "Needs improvement", icon: AlertTriangle, tone: "text-warn" },
-    { key: "pass", title: "What's working", icon: CheckCircle2, tone: "text-lime" },
+    { key: "pass", title: "What's working", icon: CheckCircle2, tone: "text-brand" },
   ];
 
   return (
@@ -91,7 +91,7 @@ export function AuditReport() {
       <PageHeader
         crumbs={[{ label: "Businesses", href: "/leads" }, { label: b.name, href: `/leads/${b.id}` }, { label: "Audit" }]}
         title="Website audit"
-        description={<span className="flex flex-wrap items-center gap-2"><a href={a.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-mono text-[13px] text-fg hover:text-lime">{a.url.replace("https://", "")}<ArrowUpRight className="h-3 w-3" /></a> · audited {fmtDate(a.createdAt)}</span>}
+        description={<span className="flex flex-wrap items-center gap-2"><a href={a.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-mono text-[13px] text-fg hover:text-brand">{a.url.replace("https://", "")}<ArrowUpRight className="h-3 w-3" /></a> · audited {fmtDate(a.createdAt)}</span>}
         actions={<Button variant="outline" onClick={rerun} loading={requesting}><RefreshCw className="h-4 w-4" /> Re-run audit</Button>}
       />
 
@@ -112,16 +112,16 @@ export function AuditReport() {
               <div className="h-[260px]">
                 <ResponsiveContainer>
                   <RadarChart data={a.categories.map((c) => ({ k: c.label.split(" ")[0], v: c.score ?? 0 }))} outerRadius="72%">
-                    <PolarGrid stroke="rgba(255,255,255,0.08)" />
-                    <PolarAngleAxis dataKey="k" tick={{ fill: "#9a9f98", fontSize: 11 }} />
-                    <Radar dataKey="v" stroke="#c6f36b" fill="#c6f36b" fillOpacity={0.18} strokeWidth={2} animationDuration={1200} />
+                    <PolarGrid stroke="var(--line)" />
+                    <PolarAngleAxis dataKey="k" tick={{ fill: "var(--muted)", fontSize: 11 }} />
+                    <Radar dataKey="v" stroke="var(--brand)" fill="var(--brand)" fillOpacity={0.18} strokeWidth={2} animationDuration={1200} />
                   </RadarChart>
                 </ResponsiveContainer>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {a.categories.map((c) => (
                   <TiltCard key={c.key} max={8} className="rounded-2xl">
-                    <Spotlight className="flex h-full items-center gap-3 rounded-2xl border border-line bg-white/[0.02] p-3">
+                    <Spotlight className="flex h-full items-center gap-3 rounded-2xl border border-line bg-fg/[0.02] p-3">
                       <ScoreRing score={c.score} size={52} stroke={5} label="" />
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-medium" title={c.label}>{c.label}</p>
@@ -171,13 +171,13 @@ export function AuditReport() {
                 </div>
                 <ul className="flex-1 space-y-3 p-4">
                   {list.length === 0 ? <li className="py-6 text-center text-[13px] text-subtle">Nothing here.</li> : list.map((f) => (
-                    <li key={f.id} className="rounded-xl border border-line bg-white/[0.015] p-3.5 transition-colors hover:border-line-strong">
+                    <li key={f.id} className="rounded-xl border border-line bg-fg/[0.015] p-3.5 transition-colors hover:border-line-strong">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-[13px] font-medium">{f.title}</p>
                         <span className="shrink-0 text-[10px] uppercase tracking-wider text-subtle">{f.category}</span>
                       </div>
                       <p className="mt-1 text-[13px] text-muted">{f.detail}</p>
-                      {f.recommendation && g.key !== "pass" && <p className="mt-2 rounded-lg bg-white/[0.03] px-2.5 py-2 text-[12px] text-fg"><span className="text-lime">Fix: </span>{f.recommendation}</p>}
+                      {f.recommendation && g.key !== "pass" && <p className="mt-2 rounded-lg bg-fg/[0.03] px-2.5 py-2 text-[12px] text-fg"><span className="text-brand">Fix: </span>{f.recommendation}</p>}
                       <div className="mt-2"><OriginBadge origin={f.origin} /></div>
                     </li>
                   ))}
@@ -196,7 +196,7 @@ export function AuditReport() {
               </div>
               <p className="mt-2 max-w-3xl text-[15px] leading-relaxed">{a.redesignOpportunity.summary}</p>
             </div>
-            <Link href={`/pitches?business=${b.id}&kind=proposal`} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-lime px-5 text-sm font-medium text-lime-ink transition-transform active:scale-95">
+            <Link href={`/pitches?business=${b.id}&service=redesign`} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-accent-fg transition-transform active:scale-95">
               Draft redesign proposal <ArrowUpRight className="h-4 w-4" />
             </Link>
           </Card>

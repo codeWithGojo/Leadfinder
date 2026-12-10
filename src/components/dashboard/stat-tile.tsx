@@ -10,7 +10,7 @@ export function StatTile({ icon: Icon, label, value, hint, tag, tone = "neutral"
     <TiltCard max={5} className="rounded-[18px]">
       <Spotlight className="surface h-full p-5">
         <div className="flex items-center justify-between">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-white/[0.03] text-muted">
+          <span className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-fg/[0.03] text-muted">
             <Icon className="h-[18px] w-[18px]" />
           </span>
           {tag && <Badge tone={tone}>{tag}</Badge>}

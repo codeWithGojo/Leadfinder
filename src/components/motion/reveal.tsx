@@ -14,12 +14,12 @@ export function Reveal({ children, className, stagger = 0.06 }: { children: Reac
       const els = gsap.utils.toArray<HTMLElement>("[data-reveal]", ref.current);
       if (!els.length) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      gsap.set(els, { autoAlpha: 0, y: 18, filter: "blur(4px)" });
+      gsap.set(els, { autoAlpha: 0, y: 14, filter: "blur(3px)" });
       ScrollTrigger.batch(els, {
         start: "top 92%",
         once: true,
         onEnter: (batch) =>
-          gsap.to(batch, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power3.out", stagger, overwrite: true }),
+          gsap.to(batch, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power3.out", stagger, overwrite: true }),
       });
     },
     { scope: ref },

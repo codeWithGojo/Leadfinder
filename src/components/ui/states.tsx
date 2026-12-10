@@ -6,7 +6,7 @@ import { Button } from "./button";
 export function EmptyState({ icon, title, body, action, className }: { icon: ReactNode; title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-line bg-white/[0.03] text-muted [&_svg]:h-5 [&_svg]:w-5">{icon}</div>
+      <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-line bg-fg/[0.03] text-muted [&_svg]:h-5 [&_svg]:w-5">{icon}</div>
       <p className="text-[15px] font-medium">{title}</p>
       {body && <p className="mt-1 max-w-sm text-sm text-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}

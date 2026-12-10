@@ -5,3 +5,4 @@ export function getSupabaseBrowser() {
   if (!isSupabaseConfigured) return null;
   return createBrowserClient(env.supabaseUrl, env.supabaseAnonKey);
 }
+

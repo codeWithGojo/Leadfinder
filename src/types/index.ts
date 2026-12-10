@@ -162,13 +162,13 @@ export interface ResearchJob {
 
 /* ---------------- CRM ---------------- */
 
-export type LeadStatus = "new" | "contacted" | "interested" | "follow_up" | "converted" | "not_interested";
+export type LeadStatus = "new" | "contacted" | "replied" | "meeting" | "won" | "lost";
 export type LeadPriority = "high" | "medium" | "low";
 
 export interface OutreachEntry {
   id: string;
   at: ISODate;
-  channel: "whatsapp" | "email" | "call" | "in_person";
+  channel: "whatsapp" | "email" | "sms" | "call" | "in_person";
   summary: string;
 }
 
@@ -191,15 +191,38 @@ export interface SavedLead {
 
 /* ---------------- Pitches ---------------- */
 
-export type PitchKind = "whatsapp" | "email" | "intro" | "proposal";
+export type PitchChannel = "whatsapp" | "email" | "sms";
+export type PitchTone = "friendly" | "formal" | "direct";
+export type PitchService = "new_website" | "redesign" | "seo" | "booking" | "ecommerce" | "gbp";
 
-export interface Pitch {
-  kind: PitchKind;
+/**
+ * Editable outreach template for one service. Bodies use {{placeholders}}:
+ * greeting, business, city, category, finding, rating_line, your_name, sign_off.
+ */
+export interface PitchTemplate {
+  service: PitchService;
+  label: string;
+  subject: string;
+  whatsapp: string;
+  email: string;
+  sms: string;
+  /** true once the user has edited and saved it */
+  custom: boolean;
+  updatedAt: ISODate | null;
+}
+
+/** One drafted message per channel. Drafts only — sending always needs the user. */
+export interface PitchSet {
   businessId: string;
-  subject?: string;
-  body: string;
+  service: PitchService;
+  tone: PitchTone;
+  subject: string;
+  whatsapp: string;
+  email: string;
+  sms: string;
   generatedAt: ISODate;
-  basedOn: string[]; // which verified facts the pitch used
+  /** verified facts the drafts rely on */
+  basedOn: string[];
 }
 
 /* ---------------- Dashboard / account ---------------- */
@@ -270,6 +293,8 @@ export interface LeadFilters {
   minOpportunity: number;
   minPresence: number;
   confidence: Confidence | "";
+  /** CRM status of saved leads; "unsaved" = not in the pipeline */
+  leadStatus: LeadStatus | "unsaved" | "";
   sort: "opportunity" | "presence" | "rating" | "name" | "recent";
   dir: "asc" | "desc";
   page: number;

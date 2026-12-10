@@ -5,10 +5,11 @@ import { ArrowUp, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const SUGGESTIONS = [
-  "Find 100 restaurants in Johannesburg without a website",
-  "Hotels in Accra with outdated websites",
+  "Restaurants in Lagos without a website",
   "Dental clinics in Nairobi with poor mobile sites",
-  "Salons in Lagos that only use Instagram",
+  "Hotels in Cairo with outdated websites",
+  "Salons in Accra that only use Instagram",
+  "Gyms in Johannesburg with slow websites",
 ];
 
 export function QuickStart() {
@@ -25,7 +26,7 @@ export function QuickStart() {
         }}
       >
         <div className="flex items-center gap-3 px-3 pt-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-lime" />
+          <Sparkles className="h-4 w-4 shrink-0 text-brand" />
           <label htmlFor="qs" className="sr-only">Describe a research objective</label>
           <input
             id="qs"
@@ -40,7 +41,7 @@ export function QuickStart() {
         </div>
         <div className="flex flex-wrap gap-2 px-3 pb-2 pt-3">
           {SUGGESTIONS.slice(0, 3).map((s) => (
-            <button key={s} type="button" onClick={() => go(s)} className="rounded-full border border-line px-3 py-1 text-xs text-muted transition-all hover:-translate-y-0.5 hover:border-lime/30 hover:text-fg">
+            <button key={s} type="button" onClick={() => go(s)} className="min-h-9 rounded-full border border-line max-sm:min-h-11 px-3 py-1 text-xs text-muted transition-[transform,color,border-color] duration-150 hover:-translate-y-0.5 hover:border-brand/30 hover:text-fg">
               {s}
             </button>
           ))}

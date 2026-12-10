@@ -2,6 +2,7 @@
  * DEVELOPMENT SAMPLE DATA — fictional businesses generated from a fixed seed.
  * Never imported by the live API adapter. Nothing here is real.
  */
+import { scoreBreakdown } from "@/lib/scoring";
 import type {
   Account,
   AdminOverview,
@@ -41,9 +42,15 @@ const LOCATIONS = [
   { city: "Accra", country: "Ghana", dial: "+233 30", lat: 5.6, lng: -0.19, streets: ["Oxford St", "Liberation Rd", "Ring Rd Central", "Spintex Rd"] },
   { city: "Lagos", country: "Nigeria", dial: "+234 1", lat: 6.52, lng: 3.38, streets: ["Admiralty Way", "Awolowo Rd", "Allen Ave", "Adeola Odeku St"] },
   { city: "Nairobi", country: "Kenya", dial: "+254 20", lat: -1.29, lng: 36.82, streets: ["Ngong Rd", "Moi Ave", "Waiyaki Way", "Kimathi St"] },
+  { city: "Abuja", country: "Nigeria", dial: "+234 9", lat: 9.06, lng: 7.49, streets: ["Aminu Kano Cres", "Adetokunbo Ademola Cres", "Gimbiya St"] },
+  { city: "Kumasi", country: "Ghana", dial: "+233 32", lat: 6.69, lng: -1.62, streets: ["Harper Rd", "Prempeh II St", "Lake Rd"] },
+  { city: "Mombasa", country: "Kenya", dial: "+254 41", lat: -4.04, lng: 39.67, streets: ["Moi Ave", "Nyali Rd", "Links Rd"] },
+  { city: "Durban", country: "South Africa", dial: "+27 31", lat: -29.86, lng: 31.02, streets: ["Florida Rd", "Musgrave Rd", "Smith St"] },
+  { city: "Cairo", country: "Egypt", dial: "+20 2", lat: 30.04, lng: 31.24, streets: ["Talaat Harb St", "26th of July St", "Road 9", "Abbas El Akkad St"] },
+  { city: "Alexandria", country: "Egypt", dial: "+20 3", lat: 31.2, lng: 29.92, streets: ["Fouad St", "Corniche Rd", "Syria St"] },
 ] as const;
 
-const TLD: Record<string, string> = { "South Africa": ".co.za", Ghana: ".com.gh", Nigeria: ".ng", Kenya: ".co.ke" };
+const TLD: Record<string, string> = { "South Africa": ".co.za", Ghana: ".com.gh", Nigeria: ".ng", Kenya: ".co.ke", Egypt: ".com.eg" };
 
 const CATEGORIES = {
   Restaurant: { a: ["Ember", "Saffron", "Copper Pot", "Baobab", "Jollof", "Marula", "Tamarind", "Kola"], b: ["Kitchen", "Grill", "Bistro", "Eatery", "Table"] },
@@ -152,7 +159,6 @@ function makeBusinesses(count: number): Business[] {
   return out;
 }
 
-export const SAMPLE_BUSINESSES: Business[] = makeBusinesses(420);
 
 const AUDIT_LABELS: Record<AuditCategoryKey, string> = {
   design_ux: "Design & UX",
@@ -247,21 +253,28 @@ const FINDINGS: Record<AuditCategoryKey, { title: string; passTitle: string; det
   ],
 };
 
-export function buildSampleSavedLeads(businesses: Business[]): SavedLead[] {
-  const statuses = ["new", "contacted", "interested", "follow_up", "converted", "not_interested"] as const;
+/** Opportunity scores come from the same model the "Why this lead" panel explains. */
+export const SAMPLE_BUSINESSES: Business[] = makeBusinesses(560).map((b) => ({
+  ...b,
+  opportunityScore: scoreBreakdown(b, buildSampleAudit(b)).total,
+}));
+
+/** `now` is the visitor's clock so "follow-ups due today" is always meaningful in the demo. */
+export function buildSampleSavedLeads(businesses: Business[], now = NOW): SavedLead[] {
+  const statuses = ["new", "contacted", "replied", "meeting", "won", "lost", "contacted", "replied"] as const;
   const top = [...businesses].sort((a, b) => (b.opportunityScore ?? 0) - (a.opportunityScore ?? 0)).slice(0, 18);
   return top.map((b, i) => ({
     id: `lead_${b.id}`,
     businessId: b.id,
     status: statuses[i % statuses.length],
     priority: i < 6 ? "high" : i < 12 ? "medium" : "low",
-    followUpAt: i % 3 === 0 ? iso(NOW + (i + 1) * DAY) : null,
-    createdAt: iso(NOW - (i + 2) * DAY),
-    notes: i % 2 === 0 ? [{ id: `n_${i}`, at: iso(NOW - i * DAY), body: "Owner answers WhatsApp in the mornings. Mentioned bookings mostly come through Instagram DMs." }] : [],
+    followUpAt: i % 4 === 3 ? null : iso(now + ((i % 5) - 1) * DAY),
+    createdAt: iso(now - (i + 2) * DAY),
+    notes: i % 2 === 0 ? [{ id: `n_${i}`, at: iso(now - i * DAY), body: "Owner answers WhatsApp in the mornings. Mentioned bookings mostly come through Instagram DMs." }] : [],
     outreach:
       i % 6 === 0
         ? []
-        : [{ id: `o_${i}`, at: iso(NOW - (i + 1) * DAY), channel: i % 2 ? "email" : "whatsapp", summary: "Sent intro with audit summary." }],
+        : [{ id: `o_${i}`, at: iso(now - (i + 1) * DAY), channel: i % 2 ? "email" : "whatsapp", summary: "Sent intro with audit summary." }],
   }));
 }
 
@@ -274,7 +287,7 @@ export const SAMPLE_ACCOUNT: Account = {
   usage: [
     { key: "discoveries", label: "Business discoveries", used: 1284, limit: 2000 },
     { key: "audits", label: "Website audits", used: 212, limit: 300 },
-    { key: "research_credits", label: "AI research credits", used: 61, limit: 100 },
+    { key: "research_credits", label: "Research runs", used: 61, limit: 100 },
   ],
   invoices: [0, 1, 2, 3].map((i) => ({ id: `inv_00${4 - i}`, date: iso(NOW - (9 + i * 30) * DAY), amount: 39, currency: "USD", status: "paid" as const })),
   integrations: [

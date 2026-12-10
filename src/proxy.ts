@@ -28,7 +28,9 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  if (!user && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
+  // A demo session (started from /demo) may browse the app with sample data.
+  const demo = request.cookies.get("ll_demo")?.value === "1";
+  if (!user && !demo && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";
     to.searchParams.set("next", path);

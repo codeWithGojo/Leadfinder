@@ -31,7 +31,7 @@ export function Funnel({ stages }: { stages: { label: string; value: number }[] 
               <div className="mt-1 flex items-baseline gap-2">
                 <AnimatedNumber value={s.value} className="text-[26px] font-semibold tracking-tight" />
                 {i > 0 && (
-                  <span className="tabular rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[11px] text-muted">
+                  <span className="tabular rounded-md bg-fg/[0.05] px-1.5 py-0.5 text-[11px] text-muted">
                     {Math.round((s.value / stages[i - 1].value) * 100)}%
                   </span>
                 )}
@@ -42,12 +42,12 @@ export function Funnel({ stages }: { stages: { label: string; value: number }[] 
         <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-[130px] w-full">
           <defs>
             <linearGradient id="fun" x1="0" x2="1">
-              <stop offset="0%" stopColor="#7fa8ff" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#c6f36b" stopOpacity="0.55" />
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="var(--chart-2)" stopOpacity="0.55" />
             </linearGradient>
           </defs>
           {stages.map((_, i) => (
-            <rect key={i} x={i * step} y={0} width={step} height={h} fill={hover === i ? "rgba(255,255,255,0.04)" : "transparent"} />
+            <rect key={i} x={i * step} y={0} width={step} height={h} fill={hover === i ? "var(--line)" : "transparent"} />
           ))}
           <motion.path d={`${top} ${bottom}`} fill="url(#fun)" initial={{ opacity: 0, scaleY: 0.2 }} whileInView={{ opacity: 1, scaleY: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} style={{ transformOrigin: "center" }} />
         </svg>

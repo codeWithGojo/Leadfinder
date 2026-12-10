@@ -27,7 +27,7 @@ export function TiltCard({
   const ry = useSpring(useTransform(px, [0, 1], [-max, max]), spring);
   const gx = useTransform(px, (v) => `${v * 100}%`);
   const gy = useTransform(py, (v) => `${v * 100}%`);
-  const glareBg = useMotionTemplate`radial-gradient(520px circle at ${gx} ${gy}, rgba(255,255,255,0.09), transparent 45%)`;
+  const glareBg = useMotionTemplate`radial-gradient(520px circle at ${gx} ${gy}, color-mix(in oklab, var(--fg) 9%, transparent), transparent 45%)`;
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (reduce || e.pointerType === "touch") return;

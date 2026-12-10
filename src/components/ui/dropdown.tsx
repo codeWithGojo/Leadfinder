@@ -55,7 +55,7 @@ export function Dropdown({ trigger, items, align = "end", label }: { trigger: Re
                 role="menuitem"
                 tabIndex={-1}
                 onClick={() => { setOpen(false); it.onSelect(); }}
-                className={cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none hover:bg-white/[0.06] focus:bg-white/[0.06] [&_svg]:h-4 [&_svg]:w-4", it.danger ? "text-danger" : "text-fg")}
+                className={cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none hover:bg-fg/[0.06] focus:bg-fg/[0.06] [&_svg]:h-4 [&_svg]:w-4", it.danger ? "text-danger" : "text-fg")}
               >
                 {it.icon}
                 {it.label}

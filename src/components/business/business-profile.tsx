@@ -20,6 +20,7 @@ import { ScoreRing } from "@/components/motion/score-ring";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { Spotlight } from "@/components/motion/spotlight";
 import { NoteModal } from "@/components/leads/note-modal";
+import { WhyThisLead } from "./why-this-lead";
 import { ConfidenceBadge, LeadStatusBadge, WebsiteStatusBadge } from "./badges";
 import { bestChannel, opportunityFactors, recommendations } from "./insights";
 import { cn, fmtDate, scoreTone, timeAgo, toneColor } from "@/lib/utils";
@@ -41,9 +42,10 @@ export function BusinessProfile() {
   const audit = useQuery(`audit:${id}`, () => api.getAudit(id));
   const leads = useQuery("saved", () => api.listSavedLeads());
   const [noteOpen, setNoteOpen] = useState(false);
+  const [why, setWhy] = useState(false);
 
   if (biz.error) return <Card><ErrorState error={biz.error} onRetry={biz.refetch} /></Card>;
-  if (biz.data === null) return <Card><EmptyState icon={<Building2 />} title="Business not found" action={<Link href="/leads" className="text-sm text-lime">Back to directory</Link>} /></Card>;
+  if (biz.data === null) return <Card><EmptyState icon={<Building2 />} title="Business not found" action={<Link href="/leads" className="inline-flex min-h-11 items-center text-sm text-brand">Back to directory</Link>} /></Card>;
   if (!biz.data) return (<div className="space-y-5"><Skeleton className="h-10 w-72" /><div className="grid gap-5 lg:grid-cols-3"><Card className="h-56 p-6"><SkeletonRows rows={3} /></Card><Card className="h-56 p-6"><SkeletonRows rows={3} /></Card><Card className="h-56 p-6"><SkeletonRows rows={3} /></Card></div></div>);
 
   const b = biz.data;
@@ -75,9 +77,9 @@ export function BusinessProfile() {
           <>
             <Button variant="outline" onClick={() => setNoteOpen(true)}><NotebookPen className="h-4 w-4" /> Add note</Button>
             <Button variant={b.saved ? "secondary" : "outline"} onClick={toggleSave} aria-pressed={b.saved}>
-              {b.saved ? <BookmarkCheck className="h-4 w-4 text-lime" /> : <Bookmark className="h-4 w-4" />} {b.saved ? "Saved" : "Save lead"}
+              {b.saved ? <BookmarkCheck className="h-4 w-4 text-brand" /> : <Bookmark className="h-4 w-4" />} {b.saved ? "Saved" : "Save lead"}
             </Button>
-            <Link href={`/pitches?business=${b.id}`} className="group/btn relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-xl bg-lime px-4 text-sm font-medium text-lime-ink transition-transform active:scale-95">
+            <Link href={`/pitches?business=${b.id}`} className="group/btn relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg transition-transform active:scale-95">
               <Sparkles className="h-4 w-4" /> Generate pitch
             </Link>
           </>
@@ -87,7 +89,7 @@ export function BusinessProfile() {
       <nav aria-label="Profile sections" className="sticky top-[105px] z-30 -mx-1 mb-6 overflow-x-auto px-1 py-1">
         <div className="glass inline-flex gap-1 rounded-full bg-surface/70 p-1">
           {SECTIONS.map(([k, l]) => (
-            <a key={k} href={`#${k}`} className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-white/[0.06] hover:text-fg">{l}</a>
+            <a key={k} href={`#${k}`} className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg">{l}</a>
           ))}
         </div>
       </nav>
@@ -98,7 +100,10 @@ export function BusinessProfile() {
           <Card data-reveal className="p-6">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Scores</p>
             <div className="mt-4 flex flex-wrap items-center justify-around gap-6">
-              <div className="text-center"><ScoreRing score={b.opportunityScore} size={128} /><p className="mt-2 text-xs text-muted">Commercial opportunity</p></div>
+              <div className="text-center">
+                <ScoreRing score={b.opportunityScore} size={128} />
+                <button type="button" onClick={() => setWhy(true)} className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-brand underline-offset-4 hover:underline">Why this score?</button>
+              </div>
               <div className="text-center"><ScoreRing score={b.digitalPresenceScore} size={128} /><p className="mt-2 text-xs text-muted">Digital presence</p></div>
             </div>
             <div className="mt-5 flex items-center justify-between rounded-xl border border-line px-4 py-3 text-[13px]">
@@ -109,9 +114,9 @@ export function BusinessProfile() {
           <Card data-reveal className="p-6">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Contact</p>
             <dl className="mt-4 space-y-4 text-sm">
-              <Row icon={<Phone />} label="Phone">{b.phone ? <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="hover:text-lime">{b.phone}</a> : <Missing />}</Row>
-              <Row icon={<Mail />} label="Email">{b.email ? <a href={`mailto:${b.email}`} className="hover:text-lime">{b.email}</a> : <Missing />}</Row>
-              <Row icon={<Globe />} label="Website">{b.website.url ? <a href={b.website.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-lime">{b.website.url.replace("https://", "")}<ArrowUpRight className="h-3 w-3" /></a> : <span className="text-muted">None verified</span>}</Row>
+              <Row icon={<Phone />} label="Phone">{b.phone ? <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="hover:text-brand">{b.phone}</a> : <Missing />}</Row>
+              <Row icon={<Mail />} label="Email">{b.email ? <a href={`mailto:${b.email}`} className="hover:text-brand">{b.email}</a> : <Missing />}</Row>
+              <Row icon={<Globe />} label="Website">{b.website.url ? <a href={b.website.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-brand">{b.website.url.replace("https://", "")}<ArrowUpRight className="h-3 w-3" /></a> : <span className="text-muted">None verified</span>}</Row>
               <Row icon={<Star />} label="Google rating">{b.googleRating ? <span className="tabular">{b.googleRating} <span className="text-subtle">({b.reviewCount} reviews)</span></span> : <Missing />}</Row>
             </dl>
           </Card>
@@ -119,8 +124,8 @@ export function BusinessProfile() {
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Location</p>
             <div className="dot-grid relative mt-4 grid h-28 place-items-center overflow-hidden rounded-xl border border-line">
               <span className="relative grid place-items-center">
-                <span className="absolute h-6 w-6 animate-pulse-ring rounded-full border border-lime/60" />
-                <MapPin className="h-6 w-6 text-lime" />
+                <span className="absolute h-6 w-6 animate-pulse-ring rounded-full border border-brand/60" />
+                <MapPin className="h-6 w-6 text-brand" />
               </span>
             </div>
             <p className="mt-3 text-sm">{b.address ?? "Address not verified"}</p>
@@ -145,7 +150,7 @@ export function BusinessProfile() {
               <ol className="relative space-y-4 border-l border-line pl-6">
                 {b.website.evidence.map((e, i) => {
                   const Icon = e.supports === "has_website" ? CheckCircle2 : e.supports === "no_website" ? XCircle : CircleHelp;
-                  const c = e.supports === "has_website" ? "text-info" : e.supports === "no_website" ? "text-lime" : "text-warn";
+                  const c = e.supports === "has_website" ? "text-info" : e.supports === "no_website" ? "text-brand" : "text-warn";
                   return (
                     <li key={i} className="relative">
                       <span className="absolute -left-[33px] top-0.5 grid h-5 w-5 place-items-center rounded-full border border-line bg-surface"><Icon className={cn("h-3.5 w-3.5", c)} /></span>
@@ -184,7 +189,7 @@ export function BusinessProfile() {
                 {b.socials.length === 0 ? <p className="text-sm text-muted">No social profiles found.</p> : b.socials.map((s) => {
                   const Icon = s.network === "facebook" ? Users : s.network === "instagram" ? AtSign : Globe;
                   return (
-                    <a key={s.url} href={s.url} target="_blank" rel="noreferrer noopener" className="flex items-center gap-3 rounded-xl border border-line px-4 py-3 transition-colors hover:border-line-strong hover:bg-white/[0.02]">
+                    <a key={s.url} href={s.url} target="_blank" rel="noreferrer noopener" className="flex items-center gap-3 rounded-xl border border-line px-4 py-3 transition-colors hover:border-line-strong hover:bg-fg/[0.02]">
                       <Icon className="h-4 w-4 text-muted" />
                       <span className="flex-1 text-sm capitalize">{s.network}</span>
                       <span className="tabular text-[13px] text-muted">{s.followers != null ? `${new Intl.NumberFormat("en", { notation: "compact" }).format(s.followers)} followers` : "—"}</span>
@@ -239,7 +244,7 @@ export function BusinessProfile() {
             <div className="grid gap-3 p-5 sm:grid-cols-2">
               {recs.map((r) => (
                 <TiltCard key={r.title} max={6} className="rounded-2xl">
-                  <Spotlight className="h-full rounded-2xl border border-line bg-white/[0.02] p-4">
+                  <Spotlight className="h-full rounded-2xl border border-line bg-fg/[0.02] p-4">
                     <p className="text-sm font-medium">{r.title}</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-muted">{r.body}</p>
                   </Spotlight>
@@ -254,12 +259,12 @@ export function BusinessProfile() {
           <section id="outreach" className="scroll-mt-40">
             <Card data-reveal className="h-full p-6">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Outreach preparation</p>
-              <p className="mt-3 text-lg font-medium">Best channel: <span className="text-lime">{channel.channel}</span></p>
+              <p className="mt-3 text-lg font-medium">Best channel: <span className="text-brand">{channel.channel}</span></p>
               <p className="mt-1 text-sm text-muted">{channel.reason}</p>
               <ul className="mt-4 space-y-2 text-[13px] text-muted">
-                {recs.slice(0, 2).map((r) => <li key={r.title} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime" />{r.title}</li>)}
+                {recs.slice(0, 2).map((r) => <li key={r.title} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />{r.title}</li>)}
               </ul>
-              <Link href={`/pitches?business=${b.id}`} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm transition-colors hover:bg-white/[0.04]">
+              <Link href={`/pitches?business=${b.id}`} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm transition-colors hover:bg-fg/[0.04]">
                 <MessageSquareText className="h-4 w-4" /> Draft a pitch
               </Link>
               <p className="mt-3 text-xs text-subtle">Messages are never sent automatically.</p>
@@ -291,6 +296,7 @@ export function BusinessProfile() {
         </div>
       </Reveal>
 
+      <WhyThisLead business={why ? b : null} onClose={() => setWhy(false)} />
       <NoteModal business={noteOpen ? b : null} onClose={() => setNoteOpen(false)} onSaved={() => { void leads.refetch(); biz.setData((d) => d && { ...d, saved: true }); }} />
     </div>
   );

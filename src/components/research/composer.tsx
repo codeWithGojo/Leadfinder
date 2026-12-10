@@ -1,4 +1,5 @@
 "use client";
+import { LOCATION_SUGGESTIONS, POPULAR_AFRICA } from "@/config/regions";
 import { useState } from "react";
 import { ArrowUp, MapPin, SlidersHorizontal, Tag } from "lucide-react";
 import type { ResearchSettings } from "@/types";
@@ -60,7 +61,17 @@ export function Composer({
           <div className="grid gap-3 border-t border-line px-2 pb-1 pt-3 sm:grid-cols-2 2xl:grid-cols-4">
             <div>
               <Label htmlFor="loc">Location</Label>
-              <Input id="loc" icon={<MapPin />} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
+              <Input id="loc" icon={<MapPin />} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" list="loc-suggestions" autoComplete="off" />
+              <datalist id="loc-suggestions">
+                {LOCATION_SUGGESTIONS.map((l) => <option key={l} value={l} />)}
+              </datalist>
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Popular African cities">
+                {POPULAR_AFRICA.map((l) => (
+                  <button key={l} type="button" onClick={() => setLocation(l)} aria-pressed={location === l} className={cn("min-h-8 rounded-full border px-2.5 text-[11px] max-sm:min-h-11 max-sm:px-3.5 max-sm:text-xs transition-colors duration-150", location === l ? "border-brand/40 bg-brand/10 text-brand" : "border-line text-muted hover:text-fg")}>
+                    {l.split(",")[0]}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <Label htmlFor="cat">Category</Label>
@@ -88,7 +99,7 @@ export function Composer({
         )}
 
         <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
-          <button type="button" onClick={() => setShowSettings((s) => !s)} aria-expanded={showSettings} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-white/5 hover:text-fg", showSettings && "text-fg")}>
+          <button type="button" onClick={() => setShowSettings((s) => !s)} aria-expanded={showSettings} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted max-sm:h-11 transition-colors hover:bg-fg/5 hover:text-fg", showSettings && "text-fg")}>
             <SlidersHorizontal className="h-3.5 w-3.5" /> Settings
           </button>
           <span className="flex items-center gap-2 text-[13px] text-muted">
@@ -103,7 +114,7 @@ export function Composer({
       {!compact && (
         <div className="mt-4 flex flex-wrap gap-2">
           {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" onClick={() => setObjective(s)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/[0.02] px-3 py-1.5 text-xs text-muted transition-all hover:-translate-y-0.5 hover:border-lime/30 hover:text-fg">
+            <button key={s} type="button" onClick={() => setObjective(s)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-fg/[0.02] px-3 py-1.5 text-xs text-muted transition-[transform,color,border-color] duration-150 hover:-translate-y-0.5 max-sm:min-h-11 hover:border-brand/30 hover:text-fg">
               <Tag className="h-3 w-3" /> {s}
             </button>
           ))}

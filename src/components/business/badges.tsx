@@ -29,13 +29,14 @@ export function ConfidenceBadge({ value }: { value: Confidence }) {
   );
 }
 
+/** Pipeline order: New → Contacted → Replied → Meeting → Won / Lost. */
 export const LEAD_STATUS: Record<LeadStatus, { label: string; tone: Tone }> = {
   new: { label: "New", tone: "info" },
   contacted: { label: "Contacted", tone: "violet" },
-  interested: { label: "Interested", tone: "lime" },
-  follow_up: { label: "Follow-up", tone: "warn" },
-  converted: { label: "Converted", tone: "lime" },
-  not_interested: { label: "Not interested", tone: "neutral" },
+  replied: { label: "Replied", tone: "warn" },
+  meeting: { label: "Meeting", tone: "info" },
+  won: { label: "Won", tone: "lime" },
+  lost: { label: "Lost", tone: "neutral" },
 };
 export function LeadStatusBadge({ status }: { status: LeadStatus }) {
   return <Badge tone={LEAD_STATUS[status].tone} dot>{LEAD_STATUS[status].label}</Badge>;

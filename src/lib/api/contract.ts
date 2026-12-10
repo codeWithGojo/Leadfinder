@@ -9,8 +9,10 @@ import type {
   LeadStatus,
   OutreachEntry,
   Paged,
-  Pitch,
-  PitchKind,
+  PitchService,
+  PitchSet,
+  PitchTemplate,
+  PitchTone,
   ResearchJob,
   ResearchSettings,
   SavedLead,
@@ -57,7 +59,18 @@ export interface LocalLeadApi {
   addOutreach(id: string, entry: Omit<OutreachEntry, "id" | "at">): Promise<OutreachEntry>;
   removeLead(id: string): Promise<void>;
 
-  generatePitch(businessId: string, kind: PitchKind, tone: "friendly" | "formal" | "direct"): Promise<Pitch>;
+  /** Hide businesses from the directory (bulk delete). Reversible with restoreBusinesses. */
+  dismissBusinesses(ids: string[]): Promise<void>;
+  restoreBusinesses(ids: string[]): Promise<void>;
+
+  /** Save several businesses to the pipeline with a status in one call. */
+  bulkSetLeadStatus(businessIds: string[], status: LeadStatus): Promise<void>;
+
+  listPitchTemplates(): Promise<PitchTemplate[]>;
+  savePitchTemplate(t: PitchTemplate): Promise<PitchTemplate>;
+  resetPitchTemplate(service: PitchService): Promise<PitchTemplate>;
+  /** Drafts WhatsApp, email and SMS versions from a service template and verified facts. Never sends. */
+  generatePitches(businessId: string, service: PitchService, tone: PitchTone): Promise<PitchSet>;
 
   getAccount(): Promise<Account>;
   getAdminOverview(): Promise<AdminOverview>;
