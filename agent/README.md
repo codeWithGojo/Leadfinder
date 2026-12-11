@@ -8,13 +8,14 @@ shapes the frontend already uses (`src/types/index.ts`).
 npm run agent:demo     # watch a full run on fake tools
 npm run agent:test     # run the tests
 npm run agent:check -- https://somesite.com.ng "Business Name" "+234 803 000 0000"
+npm run agent:audit -- https://somesite.com.ng [--pagespeed] [--city "Port Harcourt"] [--json]
 ```
 
 Demo options: `--location "Lekki, Lagos" --category salons --count 30 --depth quick|standard|deep --no-audits --fail 0.3 --pause --cancel`
 
 AI options: `--ai` (free fake model), `--openai` (real API), `--objective "restaurants with no website"`
 
-Real tools: `--real-verify` (real website checks; business data still fake)
+Real tools: `--real` (real website checks and audits; business data still fake)
 
 ## How it works
 
@@ -75,12 +76,15 @@ agent/src/
   ai/agents.ts          Planner, investigator, pitch writer + their validation
   ai/openai-model.ts    OpenAI Responses API model
   ai/fake-model.ts      Free scripted model
-  tools/real/           Real tool implementations (verify-website.ts)
+  tools/real/http.ts    Safe web loading shared by real tools (SSRF checks, limits)
+  tools/real/           Real tools: verify-website.ts, audit-website.ts
   check-url.ts          Try verify_website on any URL
+  audit-url.ts          Audit any URL
   run-demo.ts           Terminal demo
 agent/tests/engine.test.ts   engine, rules, retries, pause/cancel
 agent/tests/ai.test.ts       AI layer, incl. models that lie, loop or break
 agent/tests/verify-website.test.ts  real website checker on a fake internet
+agent/tests/audit-website.test.ts   real audit on a fake internet
 ```
 
 ## Real tools
@@ -88,6 +92,7 @@ agent/tests/verify-website.test.ts  real website checker on a fake internet
 | Tool | Status |
 |---|---|
 | verify_website | **Real** (`tools/real/verify-website.ts`). No API key. |
+| audit_website | **Real** (`tools/real/audit-website.ts`). No API key; optional Google PageSpeed. |
 | everything else | Fake for now |
 
 `createToolSet()` gives the fake set with every finished real tool plugged in.
@@ -104,6 +109,23 @@ Every host, including each redirect hop, is resolved first, and private or
 internal addresses are refused, because URLs come from search results and the AI.
 Timeouts are retried; "domain doesn't exist" is an answer, not an error.
 
+**audit_website** loads the page plus up to 10 small extra requests
+(robots.txt, sitemap.xml, http→https, favicon, 4 internal links) and checks
+the TLS certificate. Weighted checks give each category a 0-100 score:
+- Security: HTTPS, valid certificate and expiry, http→https redirect, HSTS, mixed content
+- SEO: title, description, one H1, alt text, LocalBusiness schema, canonical, lang, robots, sitemap
+- Mobile: device-width viewport, responsive CSS, no fixed-width layout
+- Performance: server response, HTML size, compression, scripts, lazy images;
+  with `pageSpeed` on, Google's mobile LCP, CLS and page weight too
+- Conversion: tap-to-call, WhatsApp, contact form/email, address/map, hours, call to action
+- Functionality: broken links, favicon, leftover template text
+- Design & UX: `null` (left for the AI, never guessed)
+
+Checks that can't be measured are left out of the score, not failed. Every
+problem comes with a plain recommendation. Metric labels match what
+`src/lib/scoring.ts` reads ("HTTPS / valid TLS", "Viewport meta tag",
+"Largest Contentful Paint").
+
 ## For backend developers
 
 A real tool is one function in `ToolImplementations` (`tools/registry.ts`):
@@ -118,8 +140,8 @@ so `src/lib/api/live.ts` can call it through an API route.
 ## Next
 
 1. ~~OpenAI layer~~ built; switch on with a key (`--openai`) and tune prompts on real data.
-2. Real tools: ~~website verification~~ done. Next: audit (Lighthouse), then
-   Places discovery (needs a Google key), web search, socials.
+2. Real tools: ~~website verification~~ and ~~audit~~ done. Next: Places
+   discovery (needs a Google key), web search, socials. AI design review for Design & UX.
 3. Supabase-backed memory and job rows, so jobs survive restarts.
 4. OpenTelemetry spans per stage and tool call (`onCall` hook is ready).
 5. BullMQ worker once jobs need to outlive a request.

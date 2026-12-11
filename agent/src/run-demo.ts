@@ -9,7 +9,7 @@
  *   npm run agent:demo -- --ai                (add the AI layer, on the free fake model)
  *   npm run agent:demo -- --openai            (real OpenAI; needs OPENAI_API_KEY in .env.local)
  *   npm run agent:demo -- --ai --objective "restaurants with no website"
- *   npm run agent:demo -- --real-verify       (real internet for website checks; businesses are still fake)
+ *   npm run agent:demo -- --real              (real website checks + audits; businesses are still fake)
  */
 import { createAgentEngine, createFakeTools, createToolSet, FakeModel, OpenAIModel, type ReasoningModel } from "./index";
 import type { ResearchEvent, ResearchSettings } from "../../src/types/index";
@@ -35,8 +35,9 @@ const icon: Record<ResearchEvent["kind"], string> = { info: "·", found: "+", ve
 async function main() {
   let retries = 0;
   const fakeOpts = { failRate: Number(arg("fail", "0.08")), seed: Number(arg("seed", "42")) };
-  const tools = flag("real-verify") ? createToolSet({ fake: fakeOpts }) : createFakeTools(fakeOpts);
-  if (flag("real-verify")) console.log("Website checks: REAL internet (business names are fake, so most domains won't exist)");
+  const real = flag("real") || flag("real-verify");
+  const tools = real ? createToolSet({ fake: fakeOpts }) : createFakeTools(fakeOpts);
+  if (real) console.log("Website checks and audits: REAL internet (business names are fake, so most domains won't exist)");
   // Count retries by wrapping each tool once.
   const counted = Object.fromEntries(
     Object.entries(tools).map(([k, fn]) => [k, async (i: unknown, c: unknown) => {

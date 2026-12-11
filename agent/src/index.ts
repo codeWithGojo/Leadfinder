@@ -12,4 +12,4 @@ export { runModelLoop, type LoopTool, type LoopResult } from "./ai/loop";
 export { FakeModel } from "./ai/fake-model";
 export { OpenAIModel } from "./ai/openai-model";
 export { createAiPlanner, investigateBusiness, acceptInvestigation, writeFinding, factsFor, findingIsGrounded } from "./ai/agents";
-export { createToolSet, createVerifyWebsite, isPrivateAddress, matchBusiness, looksParked } from "./tools/real/index";
+export { createToolSet, createVerifyWebsite, createAuditWebsite, isPrivateAddress, matchBusiness, looksParked, readPage, type WebDeps } from "./tools/real/index";

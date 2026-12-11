@@ -1,69 +1,24 @@
 /**
  * Real verify_website: loads a URL and reports whether it works, whether it's
- * a parked/placeholder page, and whether it belongs to the business.
+ * a parked/placeholder page, whether it's a listing on someone else's site,
+ * and whether it belongs to the business.
  *
- * No API key needed. The network (fetch + DNS) is injected, so tests run
- * offline with fake responses.
- *
- * Safety: URLs come from search results and from the AI, so every host,
- * including each redirect hop, is resolved first and private/internal
- * addresses are refused (stops the server being tricked into probing itself).
+ * No API key needed. Loading goes through http.ts (safety checks on every hop).
  */
-import { lookup as dnsLookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { ToolError, type ToolContext } from "../registry";
 import type { VerifyResult } from "../schemas";
+import { Blocked, NotFound, defaultWebDeps, isDefinitiveNetworkError, isTimeout, safeFetch, type WebDeps } from "./http";
 
-export interface VerifyDeps {
-  fetch: typeof fetch;
-  /** Resolve a hostname to IP addresses. Throw with code ENOTFOUND if it doesn't exist. */
-  lookup: (host: string) => Promise<string[]>;
-}
-
+export { isPrivateAddress } from "./http";
+/** Kept for compatibility: the network dependencies. */
+export type VerifyDeps = WebDeps;
 export interface VerifyOptions {
   timeoutMs?: number;
   maxRedirects?: number;
   maxBytes?: number;
   userAgent?: string;
 }
-
-export const defaultDeps: VerifyDeps = {
-  fetch: (...a) => fetch(...a),
-  lookup: async (host) => (await dnsLookup(host, { all: true })).map((r) => r.address),
-};
-
-/* ---------------- private address check ---------------- */
-
-export function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith("::ffff:")) return isPrivateAddress(v6.slice(7));
-  return v6 === "::" || v6 === "::1" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe8") || v6.startsWith("fe9") || v6.startsWith("fea") || v6.startsWith("feb");
-}
-
-class Blocked extends Error {}
-class NotFound extends Error {}
-
-async function assertPublicHost(host: string, deps: VerifyDeps) {
-  const h = host.replace(/^\[|\]$/g, "");
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) throw new Blocked(`Refused internal host ${host}`);
-  let ips: string[];
-  if (isIP(h)) ips = [h];
-  else {
-    try {
-      ips = await deps.lookup(h);
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (code === "ENOTFOUND" || code === "ENODATA") throw new NotFound(`Domain ${host} does not exist`);
-      throw new ToolError(`DNS lookup failed for ${host}: ${code ?? String(err)}`, true);
-    }
-  }
-  if (!ips.length) throw new NotFound(`Domain ${host} has no addresses`);
-  if (ips.some(isPrivateAddress)) throw new Blocked(`Refused private address for ${host}`);
-}
+export const defaultDeps: WebDeps = defaultWebDeps;
 
 /* ---------------- page analysis ---------------- */
 
@@ -166,77 +121,10 @@ export function matchBusiness(text: string, business: { name: string; phone: str
   return page.length >= 200 ? "no" : "unknown";
 }
 
-/* ---------------- fetching ---------------- */
-
-async function readLimited(res: Response, maxBytes: number): Promise<string> {
-  if (!res.body) return "";
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (size < maxBytes) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    size += value.byteLength;
-  }
-  await reader.cancel().catch(() => undefined);
-  const all = new Uint8Array(Math.min(size, maxBytes));
-  let off = 0;
-  for (const c of chunks) {
-    const part = c.subarray(0, all.length - off);
-    all.set(part, off);
-    off += part.length;
-    if (off >= all.length) break;
-  }
-  return new TextDecoder("utf-8", { fatal: false }).decode(all);
-}
-
-interface Fetched {
-  status: number;
-  finalUrl: string;
-  html: string;
-}
-
-async function fetchFollowing(start: string, deps: VerifyDeps, o: Required<VerifyOptions>, signal: AbortSignal): Promise<Fetched> {
-  let url = start;
-  for (let hop = 0; hop <= o.maxRedirects; hop++) {
-    const u = new URL(url);
-    if (u.protocol !== "http:" && u.protocol !== "https:") throw new Blocked(`Refused protocol ${u.protocol}`);
-    await assertPublicHost(u.hostname, deps);
-    const res = await deps.fetch(url, {
-      redirect: "manual",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(o.timeoutMs)]),
-      headers: { "user-agent": o.userAgent, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5" },
-    });
-    const loc = res.headers.get("location");
-    if (res.status >= 300 && res.status < 400 && loc) {
-      await res.body?.cancel().catch(() => undefined);
-      url = new URL(loc, url).toString();
-      continue;
-    }
-    const type = res.headers.get("content-type") ?? "";
-    const html = /html|text\/plain|^$/.test(type) ? await readLimited(res, o.maxBytes) : (await res.body?.cancel().catch(() => undefined), "");
-    return { status: res.status, finalUrl: url, html };
-  }
-  throw new ToolError(`Too many redirects from ${start}`, false);
-}
-
-/** Errors that mean "nothing is there", not "try again". */
-function isDefinitiveNetworkError(err: unknown): boolean {
-  const code = (err as { cause?: { code?: string }; code?: string }).cause?.code ?? (err as { code?: string }).code ?? "";
-  return ["ECONNREFUSED", "ENOTFOUND", "EHOSTUNREACH", "ENETUNREACH", "CERT_HAS_EXPIRED", "ERR_TLS_CERT_ALTNAME_INVALID", "DEPTH_ZERO_SELF_SIGNED_CERT", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "SELF_SIGNED_CERT_IN_CHAIN", "ERR_SSL_WRONG_VERSION_NUMBER", "EPROTO"].includes(code);
-}
-const isTimeout = (err: unknown) => (err as { name?: string }).name === "TimeoutError" || /timed? ?out/i.test(String((err as { message?: string }).message ?? ""));
 
 /* ---------------- the tool ---------------- */
 
 export function createVerifyWebsite(deps: VerifyDeps = defaultDeps, options: VerifyOptions = {}) {
-  const o: Required<VerifyOptions> = {
-    timeoutMs: options.timeoutMs ?? 10_000,
-    maxRedirects: options.maxRedirects ?? 5,
-    maxBytes: options.maxBytes ?? 300_000,
-    userAgent: options.userAgent ?? "Mozilla/5.0 (compatible; LocalLeadBot/0.1; +https://locallead.app/bot)",
-  };
 
   return async function verify_website({ businessId, url }: { businessId: string; url: string }, ctx: ToolContext): Promise<VerifyResult> {
     const { business } = ctx.memory.get(businessId);
@@ -249,7 +137,7 @@ export function createVerifyWebsite(deps: VerifyDeps = defaultDeps, options: Ver
     let lastErr: unknown = null;
     for (const attempt of attempts) {
       try {
-        const r = await fetchFollowing(attempt, deps, o, ctx.signal);
+        const r = await safeFetch(attempt, deps, options, ctx.signal);
         const finalHost = new URL(r.finalUrl).hostname.replace(/^www\./, "");
         const https = r.finalUrl.startsWith("https://");
         // Bot protection (e.g. Cloudflare) means a site exists, but we can't read it.
