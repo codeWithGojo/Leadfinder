@@ -33,7 +33,8 @@ async function main() {
   console.log(`  Final URL:      ${d.finalUrl ?? "-"}`);
   console.log(`  HTTPS:          ${d.https ? "yes" : "no"}`);
   console.log(`  Parked/placeholder: ${d.parked ? "yes" : "no"}`);
-  console.log(`  Belongs to "${name}": ${d.belongsToBusiness}\n`);
+  console.log(`  Listing on another site: ${d.thirdPartyPage ? "yes (directory/social/review page, not their own website)" : "no"}`);
+  console.log(`  Their own site ("${name}"): ${d.belongsToBusiness}\n`);
 }
 main().catch((e) => {
   console.error(e);

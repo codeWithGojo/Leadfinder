@@ -107,7 +107,7 @@ export function decideWebsite(notes: BusinessNotes, checks: UrlCheck[], now: str
       ev(label, `${host(c.url)} is a parked or placeholder page`, "no_website");
       if (c.origin === "domain_guess") guessesRuledOut++;
     } else if (r.belongsToBusiness === "no") {
-      ev(label, `${host(c.url)} loads but belongs to someone else`, "no_website");
+      ev(label, r.thirdPartyPage ? `${host(c.url)} is a listing on another site, not their own website` : `${host(c.url)} loads but belongs to someone else`, "no_website");
       if (c.origin === "domain_guess") guessesRuledOut++;
     } else {
       ev(label, `${host(c.url)} loads${r.belongsToBusiness === "yes" ? " and mentions the business" : ", ownership not confirmed"}`, r.belongsToBusiness === "yes" ? "has_website" : "inconclusive");

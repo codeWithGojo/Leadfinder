@@ -60,7 +60,7 @@ test("a listed site that doesn't load is needs_verification, not no_website", ()
   notes.socials = { profiles: [], websiteLinks: [] };
   const d = decideWebsite(
     notes,
-    [{ origin: "listing", url: "https://deadsite.com.ng", result: { url: "https://deadsite.com.ng", reachable: false, httpStatus: 503, finalUrl: null, https: false, parked: false, belongsToBusiness: "unknown" } }],
+    [{ origin: "listing", url: "https://deadsite.com.ng", result: { url: "https://deadsite.com.ng", reachable: false, httpStatus: 503, finalUrl: null, https: false, parked: false, belongsToBusiness: "unknown", thirdPartyPage: false } }],
     new Date().toISOString(),
   );
   assert.equal(d.website.status, "needs_verification");

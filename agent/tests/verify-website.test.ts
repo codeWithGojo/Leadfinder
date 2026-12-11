@@ -162,3 +162,37 @@ test("name matching handles phone formats and joined-up names", () => {
   assert.equal(matchBusiness(`${filler} Welcome to GraceKitchen`, business), "yes");
   assert.equal(matchBusiness("tiny", business), "unknown");
 });
+
+test("a listing page on a directory is NOT the business's own website", async () => {
+  const waterside = { name: "The Waterside Restaurant", phone: "+234 902 230 2886" };
+  const { deps } = internet(
+    { "escapeng.com": PUBLIC, "unknowndirectory.ng": PUBLIC, "www.facebook.com": PUBLIC, "thewaterside.ng": PUBLIC },
+    {
+      // The real case: escapeng.com shows the name and phone, but it's a directory.
+      "https://escapeng.com/the-waterside-restaurant": { html: page(`${filler} The Waterside Restaurant. Call 0902 230 2886.`) },
+      // A directory we don't know, caught by the pattern: name in the path, not the domain.
+      "https://unknowndirectory.ng/listing/waterside-restaurant-ph": { html: page(`${filler} The Waterside Restaurant`) },
+      "https://www.facebook.com/thewatersideph": { html: page(`${filler} The Waterside Restaurant`) },
+      // Their own site: name in the domain.
+      "https://thewaterside.ng/menu": { html: page(`${filler} The Waterside Restaurant menu. 0902 230 2886`) },
+    },
+  );
+  for (const url of ["https://escapeng.com/the-waterside-restaurant", "https://unknowndirectory.ng/listing/waterside-restaurant-ph", "https://www.facebook.com/thewatersideph"]) {
+    const r = await verify(deps, url, waterside);
+    assert.ok(r.ok, url);
+    assert.equal(r.data.thirdPartyPage, true, url);
+    assert.equal(r.data.belongsToBusiness, "no", url);
+  }
+  const own = await verify(deps, "https://thewaterside.ng/menu", waterside);
+  assert.ok(own.ok);
+  assert.equal(own.data.thirdPartyPage, false);
+  assert.equal(own.data.belongsToBusiness, "yes");
+});
+
+test("own site with an unrelated domain name still counts, by its content", async () => {
+  const { deps } = internet({ "eatwell.ng": PUBLIC }, { "https://eatwell.ng": { html: page(`${filler} Grace Kitchen, call 0803 555 1234`) } });
+  const r = await verify(deps, "https://eatwell.ng");
+  assert.ok(r.ok);
+  assert.equal(r.data.thirdPartyPage, false);
+  assert.equal(r.data.belongsToBusiness, "yes");
+});

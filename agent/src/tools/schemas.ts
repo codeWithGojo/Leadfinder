@@ -79,8 +79,10 @@ export const verifyOutput = z.object({
   https: z.boolean(),
   /** Domain-parking or "coming soon" page. */
   parked: z.boolean(),
-  /** Does the page mention this business's name/phone/address? */
+  /** Is this the business's OWN site? ("no" for someone else's site, or a listing about them on another site) */
   belongsToBusiness: z.enum(["yes", "no", "unknown"]),
+  /** A page about the business on a directory, social, review or delivery site. Not their own website. */
+  thirdPartyPage: z.boolean().default(false),
 });
 export type VerifyResult = z.infer<typeof verifyOutput>;
 

@@ -107,8 +107,44 @@ export function looksParked(text: string, finalHost: string): boolean {
   return text.length < 40; // effectively empty page
 }
 
+/** Directories, reviews, socials, delivery and link-in-bio sites: a page there is not the business's own website. */
+export const THIRD_PARTY_HOSTS = [
+  // directories and listings
+  "escapeng.com", "businesslist.com.ng", "vconnect.com", "finelib.com", "nigeriagalleria.com", "connectnigeria.com", "yellowpages.ng", "ngex.com", "nairaland.com", "jiji.ng", "yelp.com", "foursquare.com", "cylex.com.ng", "infobel.com", "dnb.com",
+  // reviews and travel
+  "tripadvisor.com", "tripadvisor.co.uk", "booking.com", "hotels.ng", "jumia.com.ng", "travelstart.com.ng",
+  // delivery and ordering
+  "chowdeck.com", "glovoapp.com", "heyfood.africa", "jumia.com", "foodcourt.ng", "ubereats.com",
+  // social and messaging
+  "facebook.com", "m.facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com", "linkedin.com", "youtube.com", "wa.me", "whatsapp.com", "t.me", "snapchat.com", "pinterest.com",
+  // link-in-bio and maps
+  "linktr.ee", "beacons.ai", "bio.link", "msha.ke", "taplink.cc", "google.com", "maps.app.goo.gl", "goo.gl", "g.page", "business.site", "sites.google.com",
+];
+
+export function isKnownThirdParty(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return THIRD_PARTY_HOSTS.some((t) => h === t || h.endsWith(`.${t}`));
+}
+
+/**
+ * Directory-page pattern for sites not on the list: the business's name is in
+ * the path (/the-waterside-restaurant) but not in the domain (escapeng.com).
+ */
+export function looksLikeListingPage(url: string, businessName: string): boolean {
+  const u = new URL(url);
+  const tokens = nameTokens(businessName);
+  if (!tokens.length) return false;
+  const domain = u.hostname.toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9]/g, "");
+  const joined = tokens.join("");
+  const inDomain = domain.includes(joined) || tokens.some((t) => t.length >= 4 && domain.includes(t));
+  if (inDomain) return false;
+  const path = decodeURIComponent(u.pathname).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return path.length > 0 && (path.includes(joined) || tokens.filter((t) => t.length >= 4).some((t) => path.includes(t)));
+}
+
 const STOPWORDS = new Set(["the", "and", "of", "ltd", "limited", "nig", "nigeria", "enterprise", "enterprises", "co", "company", "services", "restaurant", "restaurants", "&"]);
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
+const nameTokens = (name: string) => norm(name).split(" ").filter((t) => t.length > 2 && !STOPWORDS.has(t));
 
 /**
  * yes      = phone number or full name found
@@ -124,7 +160,7 @@ export function matchBusiness(text: string, business: { name: string; phone: str
   const name = norm(business.name);
   if (name && ` ${page} `.includes(` ${name} `)) return "yes";
   if (name.replace(/ /g, "").length >= 6 && page.replace(/ /g, "").includes(name.replace(/ /g, ""))) return "yes";
-  const tokens = name.split(" ").filter((t) => t.length > 2 && !STOPWORDS.has(t));
+  const tokens = nameTokens(business.name);
   const hits = tokens.filter((t) => ` ${page} `.includes(` ${t} `)).length;
   if (hits > 0) return "unknown";
   return page.length >= 200 ? "no" : "unknown";
@@ -204,7 +240,7 @@ export function createVerifyWebsite(deps: VerifyDeps = defaultDeps, options: Ver
 
   return async function verify_website({ businessId, url }: { businessId: string; url: string }, ctx: ToolContext): Promise<VerifyResult> {
     const { business } = ctx.memory.get(businessId);
-    const unreachable = (status: number | null): VerifyResult => ({ url, reachable: false, httpStatus: status, finalUrl: null, https: false, parked: false, belongsToBusiness: "unknown" });
+    const unreachable = (status: number | null): VerifyResult => ({ url, reachable: false, httpStatus: status, finalUrl: null, https: false, parked: false, belongsToBusiness: "unknown", thirdPartyPage: false });
 
     // Try as given; if https fails at the connection level, try plain http (many small sites have no SSL).
     const attempts = [url];
@@ -217,13 +253,16 @@ export function createVerifyWebsite(deps: VerifyDeps = defaultDeps, options: Ver
         const finalHost = new URL(r.finalUrl).hostname.replace(/^www\./, "");
         const https = r.finalUrl.startsWith("https://");
         // Bot protection (e.g. Cloudflare) means a site exists, but we can't read it.
+        const thirdParty = isKnownThirdParty(finalHost) || looksLikeListingPage(r.finalUrl, business.name);
         if (r.status === 401 || r.status === 403 || r.status === 429) {
-          return { url, reachable: true, httpStatus: r.status, finalUrl: r.finalUrl, https, parked: false, belongsToBusiness: "unknown" };
+          return { url, reachable: true, httpStatus: r.status, finalUrl: r.finalUrl, https, parked: false, belongsToBusiness: thirdParty ? "no" : "unknown", thirdPartyPage: thirdParty };
         }
         if (r.status >= 400) return unreachable(r.status);
         const { text } = pageText(r.html);
-        const parked = looksParked(text, finalHost);
-        return { url, reachable: true, httpStatus: r.status, finalUrl: r.finalUrl, https, parked, belongsToBusiness: parked ? "unknown" : matchBusiness(text, business) };
+        const parked = !thirdParty && looksParked(text, finalHost);
+        // A listing ABOUT the business is still not their website, however well it matches.
+        const belongs = thirdParty ? "no" : parked ? "unknown" : matchBusiness(text, business);
+        return { url, reachable: true, httpStatus: r.status, finalUrl: r.finalUrl, https, parked, belongsToBusiness: belongs, thirdPartyPage: thirdParty };
       } catch (err) {
         if (err instanceof Blocked) throw new ToolError(err.message, false);
         if (err instanceof NotFound) return unreachable(null);
