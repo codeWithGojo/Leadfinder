@@ -73,7 +73,7 @@ interface ToolSpec {
 export const TOOL_SPECS: Record<ToolName, ToolSpec> = {
   discover_businesses: { description: "Find businesses of a category in a location (Google Places).", kind: "data", input: S.discoverInput, output: S.discoverOutput, timeoutMs: 15_000, maxAttempts: 3 },
   search_business_online: { description: "Web-search a business by name, city and phone to find its own site or mentions.", kind: "data", input: S.searchInput, output: S.searchOutput, timeoutMs: 15_000, maxAttempts: 3 },
-  verify_website: { description: "Load a URL and report whether it works, is parked, and belongs to the business.", kind: "deterministic", input: S.verifyInput, output: S.verifyOutput, timeoutMs: 20_000, maxAttempts: 2 },
+  verify_website: { description: "Load a URL and report whether it works, is parked, and belongs to the business.", kind: "deterministic", input: S.verifyInput, output: S.verifyOutput, timeoutMs: 25_000, maxAttempts: 2 },
   find_social_profiles: { description: "Find the business's social profiles and any website links in their bios.", kind: "data", input: S.socialsInput, output: S.socialsOutput, timeoutMs: 15_000, maxAttempts: 3 },
   audit_website: { description: "Measure a site's performance, mobile, SEO and security; AI assesses design.", kind: "deterministic", input: S.auditInput, output: S.auditOutput, timeoutMs: 90_000, maxAttempts: 2 },
   calculate_opportunity_score: { description: "Score 0-100 how good a sales opportunity this business is, with reasons.", kind: "deterministic", input: S.scoreInput, output: S.scoreOutput, timeoutMs: 5_000, maxAttempts: 1 },

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "agent:demo": "tsx agent/src/run-demo.ts",
-    "agent:test": "tsx --test agent/tests/engine.test.ts agent/tests/ai.test.ts"
+    "agent:test": "tsx --test agent/tests/engine.test.ts agent/tests/ai.test.ts agent/tests/verify-website.test.ts",
+    "agent:check": "tsx agent/src/check-url.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

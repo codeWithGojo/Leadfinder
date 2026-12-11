@@ -7,11 +7,14 @@ shapes the frontend already uses (`src/types/index.ts`).
 ```
 npm run agent:demo     # watch a full run on fake tools
 npm run agent:test     # run the tests
+npm run agent:check -- https://somesite.com.ng "Business Name" "+234 803 000 0000"
 ```
 
 Demo options: `--location "Lekki, Lagos" --category salons --count 30 --depth quick|standard|deep --no-audits --fail 0.3 --pause --cancel`
 
 AI options: `--ai` (free fake model), `--openai` (real API), `--objective "restaurants with no website"`
+
+Real tools: `--real-verify` (real website checks; business data still fake)
 
 ## How it works
 
@@ -72,10 +75,34 @@ agent/src/
   ai/agents.ts          Planner, investigator, pitch writer + their validation
   ai/openai-model.ts    OpenAI Responses API model
   ai/fake-model.ts      Free scripted model
+  tools/real/           Real tool implementations (verify-website.ts)
+  check-url.ts          Try verify_website on any URL
   run-demo.ts           Terminal demo
 agent/tests/engine.test.ts   engine, rules, retries, pause/cancel
 agent/tests/ai.test.ts       AI layer, incl. models that lie, loop or break
+agent/tests/verify-website.test.ts  real website checker on a fake internet
 ```
+
+## Real tools
+
+| Tool | Status |
+|---|---|
+| verify_website | **Real** (`tools/real/verify-website.ts`). No API key. |
+| everything else | Fake for now |
+
+`createToolSet()` gives the fake set with every finished real tool plugged in.
+
+**verify_website** loads the URL (10s timeout, max 5 redirects, first 300 KB
+only), falls back from https to http, and reports:
+- `reachable`: a missing domain, refused connection or 4xx/5xx = no. 401/403/429
+  (bot protection) = yes, ownership unknown.
+- `parked`: for-sale/coming-soon/default-host text, or a redirect to a domain marketplace.
+- `belongsToBusiness`: phone digits or full name on the page = yes; part of the
+  name or too little text = unknown; a real page with neither = no.
+
+Every host, including each redirect hop, is resolved first, and private or
+internal addresses are refused, because URLs come from search results and the AI.
+Timeouts are retried; "domain doesn't exist" is an answer, not an error.
 
 ## For backend developers
 
@@ -91,7 +118,8 @@ so `src/lib/api/live.ts` can call it through an API route.
 ## Next
 
 1. ~~OpenAI layer~~ built; switch on with a key (`--openai`) and tune prompts on real data.
-2. Real tools: Places discovery and website verification first.
+2. Real tools: ~~website verification~~ done. Next: audit (Lighthouse), then
+   Places discovery (needs a Google key), web search, socials.
 3. Supabase-backed memory and job rows, so jobs survive restarts.
 4. OpenTelemetry spans per stage and tool call (`onCall` hook is ready).
 5. BullMQ worker once jobs need to outlive a request.
