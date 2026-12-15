@@ -4,7 +4,7 @@ import { FAQ } from "@/config/landing";
 /** Native <details> accordion: keyboard and screen-reader friendly with no JS. */
 export function Faq() {
   return (
-    <div className="divide-y divide-line rounded-[18px] border border-line">
+    <div className="divide-y divide-line rounded-[14px] border border-line">
       {FAQ.map((f) => (
         <details key={f.q} data-reveal className="group px-5 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium">

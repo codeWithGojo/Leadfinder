@@ -30,7 +30,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* storage blocked (private mode) — theme still applies for this visit */
     }
-    const color = THEMES.find((x) => x.id === t)?.meta ?? "#08090a";
+    const color = THEMES.find((x) => x.id === t)?.meta ?? "#0b0c0f";
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
     listeners.forEach((l) => l());
     window.setTimeout(() => root.classList.remove("theme-switching"), 260);

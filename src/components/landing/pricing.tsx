@@ -2,10 +2,36 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { CURRENCY, TIERS, YEARLY_DISCOUNT_LABEL, priceFor, type BillingCycle } from "@/config/pricing";
+import { CURRENCY, PRICING_ANNOUNCED, TIERS, YEARLY_DISCOUNT_LABEL, priceFor, type BillingCycle } from "@/config/pricing";
 import { cn } from "@/lib/utils";
 
 export function Pricing() {
+  return PRICING_ANNOUNCED ? <PricingTable /> : <EarlyAccess />;
+}
+
+/** Shown until real prices exist: says so plainly instead of inventing numbers. */
+function EarlyAccess() {
+  return (
+    <div className="surface mx-auto max-w-3xl p-6 text-center sm:p-10">
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Early access</p>
+      <h3 className="mt-3 text-balance text-2xl font-semibold tracking-[-0.02em]">Pricing hasn&apos;t been announced yet</h3>
+      <p className="mx-auto mt-3 max-w-xl text-pretty text-[15px] leading-relaxed text-muted">
+        LocalLead is still being built. The demo is free, needs no sign-up, and shows the full workflow with sample data.
+        If you&apos;d like to hear when plans launch, get in touch.
+      </p>
+      <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <Link href="/demo" prefetch={false} className="inline-flex h-11 items-center justify-center rounded-xl bg-accent px-5 text-sm font-medium text-accent-fg [box-shadow:var(--shadow-accent)] transition-colors duration-150 hover:bg-accent-hover">
+          Open the demo
+        </Link>
+        <Link href="/contact" className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong px-5 text-sm transition-colors duration-150 hover:bg-fg/[0.04]">
+          Contact us
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function PricingTable() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   return (
     <div>

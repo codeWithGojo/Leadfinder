@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, CircleSlash, Globe2, Loader2, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SampleTag } from "@/components/ui/sample-tag";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
@@ -33,15 +33,26 @@ export function ProductPreview() {
   const reduced = usePrefersReducedMotion();
   const [state, setState] = useState<StateId>("run");
   const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Only cycle while the preview is on screen: no timers or re-renders off-screen.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
-    if (reduced || paused) return;
+    if (reduced || paused || !inView) return;
     const t = setInterval(() => setState((s) => STATES[(STATES.findIndex((x) => x.id === s) + 1) % STATES.length].id), 4200);
     return () => clearInterval(t);
-  }, [reduced, paused]);
+  }, [reduced, paused, inView]);
 
   return (
-    <div className="surface overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <div ref={root} className="surface overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <div className="flex gap-1.5" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-fg/15" /><span className="h-2.5 w-2.5 rounded-full bg-fg/15" /><span className="h-2.5 w-2.5 rounded-full bg-fg/15" />

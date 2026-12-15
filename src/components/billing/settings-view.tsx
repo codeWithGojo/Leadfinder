@@ -63,8 +63,8 @@ export function SettingsView() {
           </Card>
 
           <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
-            <TiltCard max={5} className="rounded-[20px]">
-              <div data-reveal className="gradient-border h-full rounded-[20px]">
+            <TiltCard max={5} className="rounded-[16px]">
+              <div data-reveal className="gradient-border h-full rounded-[16px]">
                 <Card className="relative h-full overflow-hidden border-transparent p-6">
                   <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Current plan</p>
                   <p className="mt-3 text-3xl font-semibold tracking-tight">{a.plan.name}</p>

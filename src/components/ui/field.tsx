@@ -54,7 +54,7 @@ export function Checkbox({ checked, onChange, label, indeterminate }: { checked:
         if (el) el.indeterminate = Boolean(indeterminate);
       }}
       onChange={(e) => onChange(e.target.checked)}
-      className="h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-fg/[0.03] transition-colors checked:border-accent checked:bg-accent checked:bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><path d=%22M4 8.5l2.5 2.5L12 5.5%22 stroke=%22%230c1006%22 stroke-width=%222%22 fill=%22none%22 stroke-linecap=%22round%22/></svg>')] indeterminate:border-accent indeterminate:bg-accent/60"
+      className="h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-fg/[0.03] transition-colors checked:border-accent checked:bg-accent checked:bg-[image:var(--check-icon)] indeterminate:border-accent indeterminate:bg-accent/60"
     />
     </label>
   );

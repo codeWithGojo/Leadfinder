@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CircleSlash, FileSearch, ShieldCheck, Target, Wrench } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery } from "@/hooks/use-query";
+import { FirstRun } from "@/components/dashboard/first-run";
 import { useSession } from "@/components/layout/session";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -56,6 +57,7 @@ export function DashboardView() {
       />
 
       <Reveal className="space-y-5">
+        <div data-reveal><FirstRun /></div>
         <div data-reveal><QuickStart /></div>
 
         {stats.error ? (

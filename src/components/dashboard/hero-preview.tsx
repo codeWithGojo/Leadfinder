@@ -8,7 +8,7 @@ import { SampleTag } from "@/components/ui/sample-tag";
 export function HeroPreview() {
   return (
     <div className="relative mx-auto mt-16 max-w-5xl [transform-style:preserve-3d]" data-stage>
-      <div data-depth="0.35" className="gradient-border glass relative rounded-[22px] bg-surface/70 p-4 sm:p-6">
+      <div data-depth="0.35" className="gradient-border glass relative rounded-[16px] bg-surface/70 p-4 sm:p-6">
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="h-2.5 w-2.5 rounded-full bg-fg/10" />

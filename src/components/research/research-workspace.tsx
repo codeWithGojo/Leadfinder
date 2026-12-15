@@ -1,7 +1,8 @@
 "use client";
+import { markOnboarding } from "@/lib/onboarding";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowRight, Bot, History, Pause, Play, Plus, Square, XCircle } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery } from "@/hooks/use-query";
@@ -24,6 +25,7 @@ import { ActivityFeed } from "./activity-feed";
 import { cn, timeAgo } from "@/lib/utils";
 
 export function ResearchWorkspace() {
+  useEffect(() => markOnboarding("research"), []);
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
@@ -167,7 +169,7 @@ function JobView({
     <div className="grid gap-5 lg:grid-cols-[1fr_330px]">
       {/* Conversation column */}
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="ml-auto max-w-[85%] rounded-[18px] rounded-br-md border border-line-strong bg-elev-2 px-4 py-3">
+        <div className="ml-auto max-w-[85%] rounded-[14px] rounded-br-md border border-line-strong bg-elev-2 px-4 py-3">
           <p className="text-[15px] leading-relaxed">{s.objective}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {s.location && <Badge>{s.location}</Badge>}

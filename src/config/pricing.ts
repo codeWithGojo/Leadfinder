@@ -1,7 +1,11 @@
 /**
- * Pricing — placeholder numbers. Change prices, limits and features here only;
- * the landing page and settings read from this file.
+ * Pricing. Nothing below is shown publicly until PRICING_ANNOUNCED is true:
+ * the numbers are drafts, and showing invented prices would mislead visitors.
+ * When plans are final, edit TIERS and flip the flag — the landing page,
+ * billing toggle and JSON-LD offers all read from this file.
  */
+export const PRICING_ANNOUNCED = false;
+
 export type BillingCycle = "monthly" | "yearly";
 
 export interface Tier {

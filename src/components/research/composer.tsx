@@ -39,8 +39,8 @@ export function Composer({
   };
 
   return (
-    <div className="gradient-border rounded-[20px]">
-      <div className="glass rounded-[20px] bg-surface/85 p-3">
+    <div className="gradient-border rounded-[16px]">
+      <div className="glass rounded-[16px] bg-surface/85 p-3">
         <label htmlFor="objective" className="sr-only">Research objective</label>
         <textarea
           id="objective"

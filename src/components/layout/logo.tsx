@@ -9,7 +9,7 @@ export function Logo({ withText = true }: { withText?: boolean }) {
       </span>
       {withText && (
         <span className="text-[15px] font-semibold tracking-tight">
-          LocalLead<span className="ml-1 font-normal text-muted">AI</span>
+          LocalLead{" "}<span className="font-normal text-muted">AI</span>
         </span>
       )}
     </span>

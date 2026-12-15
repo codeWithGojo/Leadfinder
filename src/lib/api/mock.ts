@@ -28,7 +28,8 @@ import {
 import { DEFAULT_PITCH_TEMPLATES } from "@/config/pitch-templates";
 import { pitchVariables, renderTemplate } from "@/lib/pitch";
 
-const wait = (ms = 280 + Math.random() * 320) => new Promise((r) => setTimeout(r, ms));
+// Small simulated latency so loading states are exercised, without making the demo feel slow.
+const wait = (ms = 80 + Math.random() * 100) => new Promise((r) => setTimeout(r, ms));
 const hasStorage = () => typeof window !== "undefined" && !!window.localStorage;
 
 function load<T>(key: string, fallback: () => T): T {

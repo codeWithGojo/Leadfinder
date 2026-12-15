@@ -7,7 +7,7 @@ import { Badge, type Tone } from "@/components/ui/badge";
 
 export function StatTile({ icon: Icon, label, value, hint, tag, tone = "neutral" }: { icon: LucideIcon; label: string; value: number; hint: string; tag?: string; tone?: Tone }) {
   return (
-    <TiltCard max={5} className="rounded-[18px]">
+    <TiltCard max={5} className="rounded-[14px]">
       <Spotlight className="surface h-full p-5">
         <div className="flex items-center justify-between">
           <span className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-fg/[0.03] text-muted">

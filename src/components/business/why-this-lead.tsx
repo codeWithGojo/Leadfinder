@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { markOnboarding } from "@/lib/onboarding";
 import { Check, Minus } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery } from "@/hooks/use-query";
@@ -8,7 +10,7 @@ import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
-import { cn } from "@/lib/utils";
+import { cn, fmtDate, timeAgo } from "@/lib/utils";
 
 const ORIGIN = { measured: { label: "Measured", tone: "info" }, research: { label: "Research", tone: "neutral" }, ai: { label: "AI-assessed", tone: "violet" } } as const;
 
@@ -18,6 +20,9 @@ export function WhyThisLead({ business, onClose }: { business: Business | null; 
   const audit = useQuery(b?.website.url ? `audit:${b.id}` : null, () => api.getAudit(b!.id));
   const ready = b && (!b.website.url || audit.data !== undefined);
   const result = ready ? scoreBreakdown(b, audit.data ?? null) : null;
+  useEffect(() => {
+    if (b) markOnboarding("evidence");
+  }, [b]);
 
   return (
     <Modal open={!!b} onClose={onClose} title={b ? `Why ${b.name}?` : "Why this lead"} description="Each factor adds points when it applies. Every fact shows where it came from." className="max-w-xl">
@@ -43,6 +48,7 @@ export function WhyThisLead({ business, onClose }: { business: Business | null; 
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
                     <Badge tone={ORIGIN[f.origin].tone} className="h-5 px-2 text-[10px]">{ORIGIN[f.origin].label}</Badge>
                     Source: {f.source}
+                    {f.checkedAt && <span className="text-subtle">Checked <time dateTime={f.checkedAt} title={fmtDate(f.checkedAt)}>{timeAgo(f.checkedAt)}</time></span>}
                   </p>
                 </div>
                 <div className="text-right">

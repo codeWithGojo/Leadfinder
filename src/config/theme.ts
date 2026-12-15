@@ -1,7 +1,7 @@
 /** Theme configuration — the single list every switcher and the no-flash script read from. */
 export const THEMES = [
-  { id: "dark", label: "Dark", hint: "Default", meta: "#08090a" },
-  { id: "light", label: "Light", hint: "Off-white", meta: "#fafaf9" },
+  { id: "dark", label: "Dark", hint: "Graphite + indigo", meta: "#0b0c0f" },
+  { id: "light", label: "Light", hint: "Neutral + indigo", meta: "#f9f9fa" },
   { id: "lime", label: "Lime", hint: "Obsidian + lime", meta: "#0a0c0b" },
 ] as const;
 

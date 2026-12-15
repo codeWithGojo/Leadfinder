@@ -187,7 +187,7 @@ export function AuditReport() {
           })}
         </div>
 
-        <div data-reveal className="gradient-border rounded-[20px]">
+        <div data-reveal className="gradient-border rounded-[16px]">
           <Card className="flex flex-col gap-4 border-transparent p-6 md:flex-row md:items-center">
             <div className="flex-1">
               <div className="flex items-center gap-2">

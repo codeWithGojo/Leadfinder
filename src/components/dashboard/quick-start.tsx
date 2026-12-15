@@ -17,9 +17,9 @@ export function QuickStart() {
   const [v, setV] = useState("");
   const go = (text: string) => router.push(`/research?objective=${encodeURIComponent(text)}`);
   return (
-    <div className="gradient-border rounded-[20px]">
+    <div className="gradient-border rounded-[16px]">
       <form
-        className="glass relative rounded-[20px] bg-surface/80 p-2"
+        className="glass relative rounded-[16px] bg-surface/80 p-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (v.trim()) go(v.trim());

@@ -18,6 +18,8 @@ export interface ScoreFactor {
   fact: string;
   source: string;
   origin: "measured" | "research" | "ai";
+  /** when the underlying fact was last checked (ISO), if known */
+  checkedAt: string | null;
 }
 
 export const FACTOR_WEIGHTS = { no_website: 55, unverified: 25, slow_site: 15, no_ssl: 15, poor_mobile: 15, weak_seo: 10, no_socials: 10, reputation: 20 } as const;
@@ -28,11 +30,14 @@ const graded = (weight: number, severity: number) => Math.round(weight * clamp01
 
 export function scoreBreakdown(b: Business, audit: WebsiteAudit | null): { total: number; factors: ScoreFactor[] } {
   const W = FACTOR_WEIGHTS;
+  const latestEvidence = b.website.evidence.map((e) => e.checkedAt).sort().at(-1) ?? null;
+  const researchAt = b.website.verifiedAt ?? latestEvidence ?? b.lastInvestigatedAt;
+  const auditAt = audit?.createdAt ?? null;
   const metric = (needle: string) => audit?.metrics.find((m) => m.label.toLowerCase().includes(needle));
   const cat = (key: string) => audit?.categories.find((c) => c.key === key);
   const sources = b.website.evidence.map((e) => e.source);
   const hasSite = Boolean(b.website.url);
-  const f: ScoreFactor[] = [];
+  const f: Omit<ScoreFactor, "checkedAt">[] = [];
 
   const none = b.website.status === "no_website";
   f.push({
@@ -88,5 +93,6 @@ export function scoreBreakdown(b: Business, audit: WebsiteAudit | null): { total
     fact: b.googleRating ? `${b.googleRating}★ from ${b.reviewCount} reviews` : "No Google rating", source: "Google Business Profile", origin: "research",
   });
 
-  return { total: Math.min(100, f.reduce((a, x) => a + x.points, 0)), factors: f };
+  const factors: ScoreFactor[] = f.map((x) => ({ ...x, checkedAt: x.origin === "research" ? researchAt : auditAt }));
+  return { total: Math.min(100, factors.reduce((a, x) => a + x.points, 0)), factors };
 }

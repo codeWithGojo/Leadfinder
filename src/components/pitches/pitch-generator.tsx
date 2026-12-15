@@ -1,4 +1,5 @@
 "use client";
+import { markOnboarding } from "@/lib/onboarding";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -111,6 +112,7 @@ function Drafts({ service, setService }: { service: PitchService; setService: (s
     setErr(null);
     try {
       const p = await api.generatePitches(businessId, service, tone);
+      markOnboarding("pitch");
       setSet(p);
       setDraft({ whatsapp: p.whatsapp, email: p.email, sms: p.sms, subject: p.subject });
     } catch (e) {

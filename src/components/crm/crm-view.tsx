@@ -1,6 +1,7 @@
 "use client";
+import { markOnboarding } from "@/lib/onboarding";
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { CalendarClock, KanbanSquare, List, Search, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery } from "@/hooks/use-query";
@@ -22,6 +23,7 @@ import { cn, fmtDate } from "@/lib/utils";
 const ORDER = Object.keys(LEAD_STATUS) as LeadStatus[];
 
 export function CrmView() {
+  useEffect(() => markOnboarding("pipeline"), []);
   const toast = useToast();
   const leads = useQuery("saved", () => api.listSavedLeads());
   const ids = (leads.data ?? []).map((l) => l.businessId).join(",");
@@ -114,7 +116,7 @@ export function CrmView() {
                   onDragOver={(e) => { e.preventDefault(); setOver(s); }}
                   onDragLeave={() => setOver((o) => (o === s ? null : o))}
                   onDrop={() => { if (dragId) void move(dragId, s); setDragId(null); setOver(null); }}
-                  className={cn("flex min-h-[420px] flex-col rounded-[18px] border border-line bg-surface/50 p-2 transition-colors", over === s && "border-brand/40 bg-brand/[0.04]")}
+                  className={cn("flex min-h-[420px] flex-col rounded-[14px] border border-line bg-surface/50 p-2 transition-colors", over === s && "border-brand/40 bg-brand/[0.04]")}
                 >
                   <div className="flex items-center justify-between px-2 pb-2 pt-1">
                     <LeadStatusBadge status={s} />

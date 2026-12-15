@@ -47,7 +47,7 @@ export function LoginForm() {
           <Link href="/" aria-label="LocalLead AI home" className="inline-flex min-h-11 items-center rounded-xl"><Logo /></Link>
           <ThemeSwitcher compact />
         </div>
-        <TiltCard max={4} className="glass rounded-[22px] bg-surface/70 p-7">
+        <TiltCard max={4} className="glass rounded-[16px] bg-surface/70 p-7">
           <h1 className="text-xl font-semibold tracking-tight">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
           <p className="mt-1 text-sm text-muted">{mode === "signin" ? "Sign in to your prospecting workspace." : "Start finding businesses that need you."}</p>
 

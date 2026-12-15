@@ -13,7 +13,7 @@ export default function TermsPage() {
       <section><h2>Accuracy</h2><p>Research and audits are based on public sources and automated checks at a point in time. We show the evidence for each result, but we can&apos;t guarantee every fact is current. Check before you rely on it.</p></section>
       <section><h2>Plans and billing</h2><p>Paid plans renew automatically until cancelled. You can cancel any time; access continues until the end of the billing period.</p></section>
       <section><h2>Your content</h2><p>Your notes, templates and saved leads remain yours. You give us permission to store and process them only to run the service.</p></section>
-      <section><h2>Contact</h2><p>Questions about these terms: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p></section>
+      <section><h2>Contact</h2><p>Questions about these terms: {SITE.contactEmail ? <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> : <a href="/contact">the contact page</a>}.</p></section>
     </LegalPage>
   );
 }

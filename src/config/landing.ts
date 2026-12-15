@@ -14,7 +14,7 @@ export const FEATURES = [
   { icon: Gauge, title: "Measured audits", body: "Speed, SEO, security and mobile results are measured. Anything an AI judged is labelled as such." },
   { icon: KanbanSquare, title: "Lightweight CRM", body: "Save prospects, track replies and follow-ups, and keep outreach history next to the research." },
   { icon: MessageSquareText, title: "WhatsApp-first pitches", body: "WhatsApp, email and SMS drafts that cite the facts they use. You send them, never us." },
-  { icon: ShieldCheck, title: "Built for teams", body: "Shared pipeline, usage limits and an audit log for every action." },
+  { icon: ShieldCheck, title: "Honest by default", body: "Sample data is always labelled, AI judgements are marked, and nothing is sent without your approval." },
 ];
 
 export const STEPS = [
@@ -24,20 +24,14 @@ export const STEPS = [
   { n: "04", title: "Send approved pitch", body: "Edit the WhatsApp, email or SMS draft and send it from your own phone or inbox. Nothing goes out without you." },
 ];
 
-export const TESTIMONIALS = [
-  { quote: "I used to spend Monday mornings on Google Maps. Now I open the ranked list and start messaging.", name: "Amara O.", role: "Freelance web designer, Lagos" },
-  { quote: "The evidence trail is the part clients notice. I can show exactly why I think their site is losing calls.", name: "Kwame A.", role: "Agency owner, Accra" },
-  { quote: "WhatsApp drafts in the right tone saved my team hours a week, and nothing goes out without review.", name: "Wanjiru K.", role: "Growth lead, Nairobi" },
-];
-
 export const FAQ = [
   {
     q: "How do you verify that a business has no website?",
-    a: "We never rely on one source. The agent checks the Google Business Profile, searches for matching domains (.com and the local country domain), looks at linked social profiles and directory listings. A business is only marked “No website” when every source agrees, and the profile shows each source and what it found. If sources disagree, it's marked “Needs verification” instead.",
+    a: "Never from one source. The agent is designed to check the Google Business Profile, searches for matching domains (.com and the local country domain), looks at linked social profiles and directory listings. A business is only marked “No website” when every source agrees, and the profile shows each source and what it found. If sources disagree, it's marked “Needs verification” instead.",
   },
   {
     q: "Where does the data come from?",
-    a: "Public business listings and maps data, domain and DNS lookups, public social profiles, and our own measurements of the business's website (speed, SEO, security headers, mobile layout). Each fact in a profile shows its source and when it was checked.",
+    a: "Public business listings and maps data, domain and DNS lookups, public social profiles, and measurements of the business's own website (speed, SEO, security headers, mobile layout). Each fact in a profile shows its source and when it was checked. The live demo uses fictional sample data so you can see this without any real lookups.",
   },
   {
     q: "Does LocalLead send messages automatically?",
@@ -48,7 +42,11 @@ export const FAQ = [
     a: "Your saved leads, notes and templates belong to your account and are never sold or shared. Research uses public business information only. You can export or delete your data at any time. See the Privacy Policy for details.",
   },
   {
+    q: "Is LocalLead available now?",
+    a: "LocalLead is in early access. The demo is open to everyone and runs entirely on clearly labelled sample data. Pricing hasn't been announced; contact us if you'd like to hear when it is.",
+  },
+  {
     q: "Which regions are supported?",
-    a: "Nigeria, Ghana, Kenya, South Africa and Egypt are fully supported, with city suggestions and WhatsApp-first outreach. Research also works in the UK, UAE and US. Coverage depends on how complete public listings are in each city.",
+    a: "The app is built Africa-first: Nigeria, Ghana, Kenya, South Africa and Egypt have city suggestions, local domain checks and WhatsApp-first drafts, and the UK, UAE and US are also available. Real-world coverage will depend on how complete public listings are in each city.",
   },
 ];
